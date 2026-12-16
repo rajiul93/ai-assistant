@@ -115,15 +115,18 @@ alone. Record decisions and their reasons; don't restate code.
   again when Prep is seen again, without the time away (`TimerAwayPause`, `src/lib/timer-away.ts`).
   Only the browser that started or last resumed the running stretch pauses it (`markOwner` in the
   store's `start`/`resume`), so glancing at Prep on a phone never stops the laptop's timer.
-- Roles: `USER`, `ADMIN` (= staff), and one **super admin** fixed by email in `src/server/roles.ts`
-  (`roleOf`, `isAdminUser`, read fresh from the DB). Any staff: no AI limits, every exam open, voice.
-- **Staff permissions** (2026-10-15, `User.staffPermissions`, list in `src/lib/staff.ts`): `billing`,
-  `customers`, `question_bank`, `vocabulary`, `staff`. Gate admin work with `can(user, "…")` /
-  `permissionsOf` (super admin = all); the admin menu follows them. Managed on `/admin/staff`
-  (`src/server/actions/staff.ts`): nobody changes the super admin or themselves, and a manager
-  gives/takes only permissions they hold (`mergePermissions`). Customer controls (block, AI pause,
-  cancel) are on `/admin/customers` (`customers` permission; staff targets: super admin only).
-  Phone numbers and phone search stay super-admin only. Prices and the OpenAI balance: super admin only.
+- Roles (owner, 2026-12-16): `USER`; `ADMIN` = staff who use the app with full access (both
+  tracks, AI, every exam, voice) but see **no admin pages**; `SUB_SUPER_ADMIN` = also every admin
+  page (billing, affiliates, customers, question bank, vocabulary) **except Staff**; and one
+  **super admin** fixed by email in `src/server/roles.ts` (`roleOf`, `isAdminUser` = any staff, read
+  fresh from the DB). Migration `20261216020000_sub_super_admin` adds the enum value.
+- Admin work is gated with `can(user, "…")` / `permissionsOf`: super admin = all, sub super admin =
+  all but `staff`, everyone else none. `User.staffPermissions` is **no longer read** (the per-person
+  permission chips of 2026-10-15 were replaced by the role). `/admin/staff` and every role change:
+  super admin only (`src/server/actions/staff.ts`). Customer controls (block, AI pause, cancel) are
+  on `/admin/customers` (`customers`; staff targets: super admin only). The all-users AI usage view
+  on /usage needs `customers` too. Phone numbers and phone search stay super-admin only. Prices and
+  the OpenAI balance: super admin only.
 - AI access (since 2026-12-16): `checkAi(user)` (`src/server/ai-access.ts`) passes while any of the
   user's study tracks is open — its 7-day trial or a paid track plan. No per-day limit in the code
   yet, but the owner wants one (2026-12-16; size not decided) — never promise "no limit" in copy. Paid features in general: `hasPremium` = any open track; job-bank
@@ -232,7 +235,7 @@ alone. Record decisions and their reasons; don't restate code.
 | **Video library** (`/videos`: paste a YouTube link, watch it in the app; free 5, a running plan no limit) | **built; migration applied (seen 2026-10-15)** | Player: youtube-nocookie embed, `rel=0`, our own cover while paused/ended (hides YouTube's "More videos" and end screen); title strip blocked so taps don't leave the app. Limit checked in `addVideo`; videos stay playable after a plan ends |
 | **OpenAI balance on /usage** (super admin: dollars added, spent, left) | **built; migration applied 2026-10-15; needs `OPENAI_ADMIN_KEY`** | OpenAI has no API for the prepaid balance, so the owner enters top-ups (`AiCredit`); spending comes from OpenAI's Costs API (`src/server/openai-costs.ts`, admin key only, cached 5 min) from the earliest top-up; left = added − spent |
 | **Customers page** (`/admin/customers`, `customers` permission; staff not listed: Paid now / আগে নিয়েছিল (plan ended) / Free (never bought), search, paging) | built 2026-10-15 | Groups come from `Entitlement.endsAt` (cancel sets it to the cancel time); shows phone, the plan(s) (running ones, or the last bought), total paid, plan end, last AI use. No schema change |
-| **Staff page + permissions** (`/admin/staff`; old `/admin/users` redirects) | **built; migration applied 2026-10-15; not yet tried signed in** | Existing admins get billing, question_bank, vocabulary (what admins could do before) |
+| **Staff page: roles** (`/admin/staff`, super admin only; old `/admin/users` redirects) | **roles built 2026-12-16 (Admin / Sub super admin, replacing per-person permissions); migration `20261216020000_sub_super_admin` runs with the deploy** | Existing ADMINs lose the admin pages until the super admin makes them sub super admin |
 | **Device limit (2) + shared timer** | **built; migration `20261025000000_devices_and_shared_timer` applied 2026-10-15; not yet tried signed in on real devices** | see Auth and roles. Check: sign in on 2 browsers, a 3rd shows the chooser; start a timer on one, then switch to the other: it shows it as soon as it is in view (else within 2 min) |
 | **Affiliate program** (`/affiliate`, `/admin/affiliates`; `?ref=CODE` links shared anywhere; commission on approved payments; every rule two-way, super admin picks) | **built 2026-10-17; migration `20261029000000_affiliate` applied; not tried signed in** | [docs/affiliate-plan.md](docs/affiliate-plan.md). Program starts **off** — turn it on at /admin/affiliates |
 | **Question paper from picked questions** (Preliminary: "প্রশ্নপত্র বানাও" on the header and each card → tick questions from any set, title/date/short description → a new Todo set; `/preliminary/[id]/paper` shows the questions with an answer key column `1:A, 2:C`, hidden in Testing; "PDF download" prints the picked questions through the browser's Save as PDF and saves nothing) | **built 2026-10-20; migration `20261103000000_question_set_description` (additive) applied by the deploy; not tried signed in** | `createPaperSet` / `getPickableQuestions` / `getQuestionPaper` in `src/server/actions/preliminary.ts`, dialog `src/components/preliminary/paper-builder.tsx`. The picker gets no answers; they are copied on the server like merge (`previewPaperQuestions` reads them for the PDF). **react-pdf was tried and rejected** (owner, 2026-10-20): it breaks Bangla conjuncts and reph (স্ত্র, র্ক), drops √, and runs out of memory on fonts missing a glyph — so the PDF is `PrintPaper` (`src/components/preliminary/print-paper.tsx`, `#paper-print` rules in `globals.css`) |

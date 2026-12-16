@@ -7,7 +7,7 @@ import { getAiQuota } from "@/server/ai-access";
 import { getPlanStatus } from "@/server/billing";
 import { getAiUsage } from "@/server/queries";
 import { getOpenAiCosts } from "@/server/openai-costs";
-import { isAdminUser, isSuperAdminEmail } from "@/server/roles";
+import { can, isAdminUser, isSuperAdminEmail } from "@/server/roles";
 
 /** The owner's OpenAI money: top-ups entered on the page and costs from OpenAI since the first one (and the last 30 days). */
 async function ownerBalance() {
@@ -23,15 +23,17 @@ async function ownerBalance() {
 
 export default async function UsagePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const user = await requireUser();
-  // Customers get only their own totals — the detailed breakdown is never loaded for them.
-  if (!(await isAdminUser(user))) {
-    const [quota, plan, requests, failed] = await Promise.all([
+  // Everyone's usage is admin data: only the super admin and sub super admins (the Customers
+  // permission) see it (owner, 2026-12-16). Others, plain admins too, get only their own totals.
+  if (!(await can(user, "customers"))) {
+    const [quota, plan, requests, failed, staff] = await Promise.all([
       getAiQuota(user, undefined, { withUsage: true }),
       getPlanStatus(user.id),
       prisma.aiUsage.count({ where: { userId: user.id } }),
       prisma.aiUsage.count({ where: { userId: user.id, status: { not: "ok" } } }),
+      isAdminUser(user),
     ]);
-    return <CustomerUsageView quota={quota} requests={requests} failed={failed} hadPlan={plan.hasPlan} />;
+    return <CustomerUsageView quota={quota} requests={requests} failed={failed} hadPlan={plan.hasPlan} staff={staff} />;
   }
   const requested = (await searchParams).period;
   const period = usagePeriods.find((item) => item.key === requested)?.key ?? "30d";

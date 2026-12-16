@@ -13,12 +13,16 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { STAFF_PERMISSIONS, type StaffPermission } from "@/lib/staff";
 import { cn } from "@/lib/utils";
-import { addStaff, removeStaff, setStaffPermissions } from "@/server/actions/staff";
+import { addStaff, removeStaff, setStaffRole, type StaffRole } from "@/server/actions/staff";
 import { errorMessage } from "@/lib/user-error";
 
-type Row = { id: string; name: string | null; email: string; image: string | null; superAdmin: boolean; me: boolean; permissions: StaffPermission[] };
+type Row = { id: string; name: string | null; email: string; image: string | null; superAdmin: boolean; me: boolean; role: StaffRole };
+
+const ROLES: Array<{ id: StaffRole; label: string; hint: string }> = [
+  { id: "ADMIN", label: "Admin", hint: "অ্যাপের সব কিছু খোলা (দুই track, AI, সব exam) — admin পেজ নয়" },
+  { id: "SUB_SUPER_ADMIN", label: "Sub super admin", hint: "এর সাথে admin পেজ: Billing, Affiliates, Customers, Bank upload, শব্দভান্ডার" },
+];
 
 function useRun() {
   const router = useRouter();
@@ -29,27 +33,18 @@ function useRun() {
   return { pending, run };
 }
 
-/** Tappable permission chips; ones the viewer doesn't hold can't be changed by them. */
-function PermissionChips({ value, mine, disabled, onChange }: { value: StaffPermission[]; mine: StaffPermission[]; disabled?: boolean; onChange?: (next: StaffPermission[]) => void }) {
-  return <div className="flex flex-wrap gap-1.5">
-    {STAFF_PERMISSIONS.map((item) => {
-      const on = value.includes(item.id);
-      const locked = disabled || !onChange || !mine.includes(item.id);
-      return <button
-        key={item.id}
-        type="button"
-        role="switch"
-        aria-checked={on}
-        disabled={locked}
-        title={item.hint}
-        onClick={() => onChange?.(on ? value.filter((id) => id !== item.id) : [...value, item.id])}
-        className={cn(
-          "inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold ring-1 transition",
-          on ? "bg-blue-600 text-white ring-blue-600" : "bg-white text-zinc-600 ring-zinc-200",
-          locked ? "cursor-default opacity-70" : "active:scale-95",
-        )}
-      >{on ? <Check className="size-3.5" strokeWidth={3} /> : null}{item.label}</button>;
-    })}
+/** Admin or sub super admin, as two buttons; what each means is written under them. */
+function RolePicker({ value, disabled, onChange }: { value: StaffRole; disabled?: boolean; onChange: (next: StaffRole) => void }) {
+  return <div className="space-y-1.5">
+    <div role="radiogroup" aria-label="Role" className="grid grid-cols-2 gap-1.5">
+      {ROLES.map((item) => {
+        const on = value === item.id;
+        return <button key={item.id} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => !on && onChange(item.id)} className={cn("inline-flex h-9 items-center justify-center gap-1 rounded-xl px-2 text-xs font-semibold ring-1 transition disabled:opacity-60", on ? "bg-blue-600 text-white ring-blue-600" : "bg-white text-zinc-600 ring-zinc-200 active:scale-95")}>
+          {on ? <Check className="size-3.5" strokeWidth={3} /> : null}{item.label}
+        </button>;
+      })}
+    </div>
+    <p className="text-[11px] leading-snug text-zinc-500">{ROLES.find((item) => item.id === value)?.hint}</p>
   </div>;
 }
 
@@ -64,29 +59,29 @@ function Avatar({ row }: { row: Row }) {
  * Staff and their permissions. Customers (block, AI pause, cancel) moved to the Customers page;
  * here only who is staff and what each may do.
  */
-export function StaffManager({ rows, mine }: { rows: Row[]; mine: StaffPermission[] }) {
+export function StaffManager({ rows }: { rows: Row[] }) {
   const { pending, run } = useRun();
   const [email, setEmail] = useState("");
-  const [picked, setPicked] = useState<StaffPermission[]>([]);
+  const [picked, setPicked] = useState<StaffRole>("ADMIN");
   const [removing, setRemoving] = useState<Row | null>(null);
 
   function add() {
     if (!email.trim()) { toast.error("Email দিন"); return; }
-    run(() => addStaff({ email, permissions: picked }), `${email.trim()} এখন staff`, () => { setEmail(""); setPicked([]); });
+    run(() => addStaff({ email, role: picked }), `${email.trim()} এখন ${picked === "ADMIN" ? "admin" : "sub super admin"}`, () => { setEmail(""); setPicked("ADMIN"); });
   }
 
   return <div className="space-y-3">
     <div>
       <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Staff</h1>
-      <p className="text-xs text-zinc-500 sm:text-sm">আমাদের staff আর কে কী করতে পারবে। কাস্টমারদের block, AI বন্ধ বা subscription cancel এখন Customers পেজে।</p>
+      <p className="text-xs text-zinc-500 sm:text-sm">আমাদের staff আর কার কোন role। Admin পেজগুলো শুধু আপনি আর sub super admin-রা দেখেন।</p>
     </div>
 
     <section className="space-y-2.5 rounded-2xl border border-zinc-200 bg-white p-3.5">
       <h2 className="flex items-center gap-1.5 text-sm font-semibold"><UserPlus className="size-4 text-blue-600" /> নতুন staff যোগ করুন</h2>
       <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" inputMode="email" autoComplete="off" placeholder="তার Prep account-এর email" aria-label="Staff email" className="h-11 w-full rounded-xl border border-zinc-200 px-3 text-sm outline-none focus:border-zinc-400" />
-      <PermissionChips value={picked} mine={mine} onChange={setPicked} />
+      <RolePicker value={picked} onChange={setPicked} />
       <button type="button" onClick={add} disabled={pending} className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-950 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-50">{pending ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />} Staff বানাও</button>
-      <p className="text-[11px] text-zinc-500">তাকে আগে একবার Prep-এ sign in করতে হবে। Staff হলে AI-এর limit থাকে না আর সব exam খোলা থাকে; permission ঠিক করে কোন admin কাজ পারবে।</p>
+      <p className="text-[11px] text-zinc-500">তাকে আগে একবার Prep-এ sign in করতে হবে।</p>
     </section>
 
     <ul className="space-y-2">
@@ -105,9 +100,8 @@ export function StaffManager({ rows, mine }: { rows: Row[]; mine: StaffPermissio
           </div>
           <div className="mt-3">
             {row.superAdmin
-              ? <p className="flex items-center gap-1.5 text-xs text-violet-800"><ShieldCheck className="size-4" /> সব permission — বদলানো যায় না</p>
-              : <PermissionChips value={row.permissions} mine={mine} disabled={pending || !editable} onChange={editable ? (next) => run(() => setStaffPermissions({ userId: row.id, permissions: next }), "Permission বদলানো হলো") : undefined} />}
-            {!row.superAdmin && !row.permissions.length ? <p className="mt-1.5 text-[11px] text-amber-700">কোনো permission নেই — admin পেজ খুলতে পারবে না, শুধু AI limit ছাড়া চলবে।</p> : null}
+              ? <p className="flex items-center gap-1.5 text-xs text-violet-800"><ShieldCheck className="size-4" /> সব কিছু — বদলানো যায় না</p>
+              : <RolePicker value={row.role} disabled={pending || !editable} onChange={(next) => run(() => setStaffRole({ userId: row.id, role: next }), next === "ADMIN" ? "এখন admin" : "এখন sub super admin")} />}
           </div>
         </li>;
       })}
@@ -116,7 +110,7 @@ export function StaffManager({ rows, mine }: { rows: Row[]; mine: StaffPermissio
     <AlertDialog open={Boolean(removing)} onOpenChange={(value) => !value && setRemoving(null)}>
       <AlertDialogContent>
         <AlertDialogTitle>{removing?.name || removing?.email} কে staff থেকে বাদ দেবেন?</AlertDialogTitle>
-        <AlertDialogDescription>সে সাধারণ user হয়ে যাবে: কোনো admin পেজ খুলবে না, আর AI ব্যবহারে plan লাগবে। তার নিজের ডেটা থাকবে। পরে আবার staff করা যায়।</AlertDialogDescription>
+        <AlertDialogDescription>সে সাধারণ user হয়ে যাবে: কোনো admin পেজ খুলবে না, আর অ্যাপ ব্যবহারে plan লাগবে। তার নিজের ডেটা থাকবে। পরে আবার staff করা যায়।</AlertDialogDescription>
         <AlertDialogFooter>
           <AlertDialogCancel>রাখো</AlertDialogCancel>
           <AlertDialogAction disabled={pending} onClick={() => { const row = removing; setRemoving(null); if (row) run(() => removeStaff({ userId: row.id }), `${row.name || row.email} এখন আর staff নন`); }} className="bg-red-600 hover:bg-red-700">বাদ দাও</AlertDialogAction>

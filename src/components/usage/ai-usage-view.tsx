@@ -229,6 +229,17 @@ function NoPlanCard({ hadPlan }: { hadPlan: boolean }) {
   </section>;
 }
 
+/** A plain admin (staff without the admin pages): AI needs no plan. */
+function StaffCard() {
+  return <section className={cn(card, "flex items-center gap-4")}>
+    <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-emerald-400 to-teal-600 text-white shadow-[0_8px_16px_-10px_rgba(13,148,136,0.9)]"><CheckCircle2 className="size-6" /></span>
+    <div className="min-w-0 flex-1">
+      <h2 className="text-base font-bold text-slate-900">পেইড AI চালু</h2>
+      <p className="text-sm text-slate-500">Staff হিসেবে plan লাগে না</p>
+    </div>
+  </section>;
+}
+
 /** An open track: AI is part of it, until the date shown. */
 function OpenPlanCard({ endsAt }: { endsAt: string }) {
   return <section className={cn(card, "flex items-center gap-4")}>
@@ -241,7 +252,7 @@ function OpenPlanCard({ endsAt }: { endsAt: string }) {
 }
 
 /** A customer's usage page: whether the AI is open and until when, and how many requests were made. No token counts. */
-export function CustomerUsageView({ quota, requests, failed, hadPlan }: { quota: AiQuota; requests: number; failed: number; hadPlan: boolean }) {
+export function CustomerUsageView({ quota, requests, failed, hadPlan, staff }: { quota: AiQuota; requests: number; failed: number; hadPlan: boolean; staff?: boolean }) {
   // A customer's quota has no limit only while a track is open (getAiQuota); an ended one has limit 0.
   const open = quota.limit === null && Boolean(quota.planEndsAt);
   return <div className="space-y-4">
@@ -249,7 +260,7 @@ export function CustomerUsageView({ quota, requests, failed, hadPlan }: { quota:
       <h1 className="text-[28px] font-bold tracking-tight text-slate-900">AI ব্যবহার</h1>
       <p className="mt-1 text-sm text-slate-500">তোমার AI চালু আছে কি না, আর এ পর্যন্ত কতবার ব্যবহার হলো।</p>
     </div>
-    {open ? <OpenPlanCard endsAt={quota.planEndsAt!} /> : <NoPlanCard hadPlan={hadPlan} />}
+    {staff ? <StaffCard /> : open ? <OpenPlanCard endsAt={quota.planEndsAt!} /> : <NoPlanCard hadPlan={hadPlan} />}
     <section className={cn(card, "flex items-center gap-4")}>
       <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-white shadow-[0_8px_16px_-10px_rgba(37,99,235,0.9)]"><Activity className="size-6" /></span>
       <div className="min-w-0 flex-1">

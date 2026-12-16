@@ -1,5 +1,5 @@
 import type { UserRole } from "@prisma/client";
-import { ALL_PERMISSIONS, cleanPermissions, type StaffPermission } from "@/lib/staff";
+import { ALL_PERMISSIONS, type StaffPermission } from "@/lib/staff";
 import { freshUserFlags } from "@/server/user-flags";
 
 /** The one super admin. Fixed in code, so no database edit can create another. */
@@ -22,20 +22,21 @@ export async function roleOf(user: WhoAmI): Promise<UserRole> {
   return role === "SUPER_ADMIN" ? "ADMIN" : role;
 }
 
-/** Admins and the super admin: no AI limits, and the admin pages. */
+/** Any staff (admin, sub super admin, super admin): full app access without a plan, and voice. */
 export async function isAdminUser(user: WhoAmI) {
   return (await roleOf(user)) !== "USER";
 }
 
 /**
- * What this user may do on the admin side, read fresh like the role: everything for the super
- * admin, the stored list for staff (ADMIN), nothing for a USER.
+ * What this user may do on the admin side, read fresh like the role (owner, 2026-12-16): the admin
+ * pages belong to the super admin and the sub super admins only. A sub super admin gets every
+ * admin page except Staff (only the super admin gives or takes roles); a plain ADMIN uses the app
+ * with full access but gets no admin pages; a USER nothing. `staffPermissions` is no longer read.
  */
 export async function permissionsOf(user: WhoAmI): Promise<StaffPermission[]> {
   if (isSuperAdminEmail(user.email)) return [...ALL_PERMISSIONS];
-  const flags = await freshUserFlags(user.id);
-  if (!flags || flags.role === "USER") return [];
-  return cleanPermissions(flags.staffPermissions);
+  const role = (await freshUserFlags(user.id))?.role;
+  return role === "SUB_SUPER_ADMIN" ? ALL_PERMISSIONS.filter((id) => id !== "staff") : [];
 }
 
 /** True when the user may do this admin work (see src/lib/staff.ts). */

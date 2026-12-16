@@ -166,10 +166,14 @@ enum AccountStatus {
   BLOCKED
 }
 
+/// USER: a customer. ADMIN: staff who use the app with full access (both tracks, no plan needed)
+/// but see no admin pages. SUB_SUPER_ADMIN: the admin pages too (all but Staff), given by the super
+/// admin (owner, 2026-12-16). The super admin is fixed by email in src/server/roles.ts.
 enum UserRole {
   USER
   ADMIN
   SUPER_ADMIN
+  SUB_SUPER_ADMIN
 }
 
 /// No longer used by the app (AI access now comes from plans); kept so old data stays readable.
