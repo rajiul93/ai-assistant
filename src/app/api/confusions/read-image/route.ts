@@ -22,7 +22,7 @@ const responseSchema = { type: "OBJECT", properties: { text: { type: "STRING" } 
 /** A photo of a page or a board → its text, word for word (or just the marked part), for a confusion or its clarification. */
 export async function POST(request: Request) {
   const user = await requireUser();
-  const { blocked } = await checkAi(user, "scan");
+  const { blocked } = await checkAi(user);
   if (blocked) return Response.json({ error: aiBlockedMessage(blocked) }, { status: 403 });
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "ছবিটা পাঠানো যায়নি।" }, { status: 400 });

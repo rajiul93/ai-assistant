@@ -8,10 +8,11 @@ import { prisma } from "@/lib/prisma";
 import { can } from "@/server/roles";
 import { headers } from "next/headers";
 import { normalizeBdPhone } from "@/lib/phone";
-import { quoteLabel, tokensForDays } from "@/lib/pricing";
-import { aiToday } from "@/server/ai-access";
-import { approvePayment, getPlanStatus, listPaymentAccounts, rejectPayment } from "@/server/billing";
-import { allQuotes, loadCatalog, loadSettings, priceChoice, runningSubscriptions } from "@/server/pricing";
+import { planName } from "@/lib/pricing";
+import { TRACKS } from "@/lib/tracks";
+import { approvePayment, listPaymentAccounts, rejectPayment } from "@/server/billing";
+import { loadPlans, loadSettings, planForPurchase } from "@/server/pricing";
+import { trackAccess } from "@/server/tracks";
 import { createSession, gatewayConfigured, newTransactionId } from "@/server/sslcommerz";
 import { userError } from "@/lib/user-error";
 import { REF_COOKIE } from "@/lib/affiliate";
@@ -30,44 +31,36 @@ async function requireAdmin() {
 }
 
 /**
- * Everything the Plans page (and the purchase inside the chat) needs: every price — computed here,
- * never on the client — the tiers' daily AI limits, where to pay, and the user's own plans.
+ * Everything the plan cards need (Plans page, /welcome, the purchase inside the chat): the plans on
+ * sale with the server's prices, each track's state for this user (trial, paid days), where to
+ * pay, and the user's own payments.
  */
 export async function getBillingOverview() {
   const user = await requireUser();
-  const [catalog, tiers, accounts, plan, payments, running, today, me] = await Promise.all([
-    loadCatalog(),
-    prisma.aiTier.findMany({ where: { active: true }, orderBy: { priceBdt: "asc" }, select: { planType: true, name: true, messagesPerDay: true, scansPerDay: true, suggestionsPerDay: true, tokensPerMonth: true } }),
+  const [plans, settings, accounts, access, payments, me] = await Promise.all([
+    loadPlans(),
+    loadSettings(),
     listPaymentAccounts(),
-    getPlanStatus(user.id),
-    prisma.payment.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, planType: true, packageName: true, amountBdt: true, method: true, transactionId: true, status: true, source: true, adminNote: true, createdAt: true } }),
-    runningSubscriptions(user.id),
-    aiToday(user.id),
+    trackAccess(user.id),
+    prisma.payment.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, track: true, packageName: true, amountBdt: true, method: true, transactionId: true, status: true, source: true, adminNote: true, createdAt: true } }),
     prisma.user.findUnique({ where: { id: user.id }, select: { phone: true } }),
   ]);
   // Affiliate credit (credit payout mode): taken off the next purchase, shown at checkout.
   const credit = await creditFor(user.id, Number.MAX_SAFE_INTEGER);
   return {
-    catalog: { tiers: catalog.tiers, tracks: catalog.tracks, durations: catalog.durations, allTracksDiscountPct: catalog.allTracksDiscountPct, systemPriceBdt: catalog.systemPriceBdt },
-    quotes: allQuotes(catalog),
-    // Customers see AI use relative to the Student tier, never raw token counts.
-    tiers: tiers.map(({ tokensPerMonth, ...tier }) => ({ ...tier, aiTimes: Math.round((tokensPerMonth / Math.max(1, Math.min(...tiers.map((item) => item.tokensPerMonth)))) * 10) / 10 })),
+    plans,
+    tracks: TRACKS.map((track) => access[track]),
     accounts,
-    gateway: catalog.gatewayEnabled && gatewayConfigured(),
+    gateway: settings.gatewayEnabled && gatewayConfigured(),
     phone: me?.phone ?? null,
-    plan,
-    running,
-    today,
     payments,
     credit,
   };
 }
 
 const choiceSchema = z.object({
-  planType: z.enum(["STUDENT", "PROFESSIONAL"]),
-  track: z.string().min(1).max(64),
-  durationId: z.string().min(1).max(64),
-  source: z.enum(["page", "chat"]).default("page"),
+  planId: z.string().min(1).max(64),
+  source: z.enum(["page", "chat", "welcome"]).default("page"),
 });
 
 const paymentSchema = choiceSchema.extend({
@@ -78,29 +71,30 @@ const paymentSchema = choiceSchema.extend({
 }).strict();
 
 /**
- * The payment row for a choice: the server's price and everything it buys, copied in now. Affiliate
- * credit (credit payout mode) comes off the price; `amountBdt` is what is left to pay.
+ * The payment row for a choice: the server's plan and price, copied in now. Affiliate credit
+ * (credit payout mode) comes off the price; `amountBdt` is what is left to pay.
  */
 async function paymentData(userId: string, choice: z.infer<typeof choiceSchema>) {
-  const { quote, tier } = await priceChoice(choice);
-  const creditUsedBdt = await creditFor(userId, quote.total);
+  const plan = await planForPurchase(choice.planId);
+  const creditUsedBdt = await creditFor(userId, plan.priceBdt);
   return {
-    planType: quote.planType,
-    packageName: quoteLabel(quote),
-    durationDays: quote.days,
-    tokens: tokensForDays(tier.tokensPerMonth, quote.days),
-    amountBdt: quote.total - creditUsedBdt,
+    track: plan.track,
+    planType: null,
+    packageName: planName(plan),
+    durationDays: plan.days,
+    tokens: 0,
+    amountBdt: plan.priceBdt - creditUsedBdt,
     creditUsedBdt,
-    trackIds: quote.trackIds,
-    allTracks: quote.allTracks,
-    breakdown: quote,
+    trackIds: [],
+    allTracks: false,
+    breakdown: { track: plan.track, planId: plan.id, label: plan.label, days: plan.days, priceBdt: plan.priceBdt },
     source: choice.source,
   };
 }
 
 /**
- * A user reports a Send Money payment for the plan they picked. The client sends only the choice;
- * the price, days, AI allowance and exams are worked out here and kept on the payment, so a later
+ * A user reports a Send Money payment for the plan they picked. The client sends only the plan's
+ * id; the track, price and days are worked out here and kept on the payment, so a later
  * price change never alters it. An admin then approves it.
  */
 export async function submitPayment(input: unknown) {

@@ -20,11 +20,14 @@ const answerButton = "flex h-9 items-center gap-1 rounded-lg px-3 text-sm font-m
  */
 export function RequestsPanel({ compact = false }: { compact?: boolean }) {
   const queryClient = useQueryClient();
-  const { refresh } = useLive();
+  const { refresh, counts } = useLive();
+  // On the dashboard (compact) it shows only when something waits, which the live counts already
+  // know: no request at all otherwise (it was two on every dashboard visit).
+  const needed = !compact || counts.pendingRequests > 0;
   const [busy, setBusy] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState<string | null>(null);
-  const friends = useQuery({ queryKey: ["friends"], queryFn: () => listFriendsOverview() });
-  const shares = useQuery({ queryKey: ["shares"], queryFn: () => listIncomingShares() });
+  const friends = useQuery({ queryKey: ["friends"], queryFn: () => listFriendsOverview(), enabled: needed });
+  const shares = useQuery({ queryKey: ["shares"], queryFn: () => listIncomingShares(), enabled: needed });
 
   const reload = () => {
     for (const key of ["friends", "shares", "notifications", "conversations"]) void queryClient.invalidateQueries({ queryKey: [key] });
@@ -35,6 +38,7 @@ export function RequestsPanel({ compact = false }: { compact?: boolean }) {
     try { await work(); reload(); } catch (error) { toast.error(errorMessage(error, "করা গেল না।")); } finally { setBusy(null); }
   }
 
+  if (!needed) return null;
   if (friends.isLoading || shares.isLoading) return compact ? null : <div className="space-y-2">{[0, 1].map((index) => <div key={index} className="h-16 animate-pulse rounded-2xl bg-zinc-100" />)}</div>;
   if (friends.isError || shares.isError) return compact ? null : <p className="text-sm text-red-600">আনা গেল না। <button type="button" onClick={reload} className="underline">আবার চেষ্টা করো</button></p>;
 

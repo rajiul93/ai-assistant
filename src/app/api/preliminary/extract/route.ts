@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const user = await requireUser();
   const body = await request.json().catch(() => null);
   // Each page is read twice; the photo's scanId makes that one scan of the day's limit.
-  const { blocked } = await checkAi(user, "scan", typeof body?.scanId === "string" ? body.scanId : undefined);
+  const { blocked } = await checkAi(user);
   if (blocked) return Response.json({ error: aiBlockedMessage(blocked) }, { status: 403 });
   const parsed = mcqExtractRequestSchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: "শুধু ছবি (JPG, PNG, WebP) বা PDF পড়া যায়।" }, { status: 400 });

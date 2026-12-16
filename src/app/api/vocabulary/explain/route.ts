@@ -25,7 +25,7 @@ const RULES = `- বাংলায় লেখো, ছাত্রছাত্
 export async function POST(request: Request) {
   const user = await requireUser();
   if (!(await can(user, "vocabulary"))) return Response.json({ error: "এটা করতে শব্দভান্ডার permission লাগবে।" }, { status: 403 });
-  const { blocked } = await checkAi(user, "suggestion");
+  const { blocked } = await checkAi(user);
   if (blocked) return Response.json({ error: aiBlockedMessage(blocked) }, { status: 403 });
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "কোন শব্দ, বোঝা গেল না।" }, { status: 400 });

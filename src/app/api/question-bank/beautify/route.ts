@@ -68,7 +68,7 @@ const PROMPT = `তুমি বাংলাদেশের চাকরির �
 export async function POST(request: Request) {
   const user = await requireUser();
   if (!(await can(user, "question_bank"))) return Response.json({ error: "এটা করতে প্রশ্ন ব্যাংক permission লাগবে।" }, { status: 403 });
-  const { blocked } = await checkAi(user, "suggestion");
+  const { blocked } = await checkAi(user);
   if (blocked) return Response.json({ error: "AI এখন ব্যবহার করা যাচ্ছে না।" }, { status: 403 });
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "কোন প্রশ্ন, বোঝা গেল না।" }, { status: 400 });

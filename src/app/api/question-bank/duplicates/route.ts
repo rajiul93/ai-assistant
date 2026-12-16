@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   if (!(await can(user, "question_bank"))) return Response.json({ error: "এটা করতে প্রশ্ন ব্যাংক permission লাগবে।" }, { status: 403 });
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "কোন প্রশ্ন, বোঝা গেল না।" }, { status: 400 });
-  const { chapterId, questionIds, batch } = parsed.data;
+  const { chapterId, questionIds } = parsed.data;
 
   const select = { id: true, text: true, options: true, correctIndex: true, fingerprint: true } as const;
   const [incoming, existing] = await Promise.all([
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
   const unsure = incoming.filter((question) => !results.has(question.id));
 
   if (unsure.length && existing.length) {
-    const { blocked } = await checkAi(user, "suggestion", `bank-dupes:${batch}`);
+    const { blocked } = await checkAi(user);
     if (blocked) return Response.json({ error: "AI এখন ব্যবহার করা যাচ্ছে না।" }, { status: 403 });
     const prompt = `${PROMPT}E:\n${existing.map((question, index) => `E${index + 1}: ${line(question.text, question.options, question.correctIndex)}`).join("\n")}\n\nN:\n${unsure.map((question, index) => `N${index + 1}: ${line(question.text, question.options, question.correctIndex)}`).join("\n")}`;
     const raw = await callAI(prompt, { responseSchema, userId: user.id, feature: "bank_dupes", timeoutMs: 55_000, reasoning: "low" });

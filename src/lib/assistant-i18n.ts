@@ -15,10 +15,9 @@ const bn = {
   panelTitle: "সহকারী",
   aiLock: {
     paused: "Admin তোমার AI সাময়িকভাবে বন্ধ রেখেছে। দরকার হলে admin-এর সাথে যোগাযোগ করো।",
-    noplan: "AI ব্যবহার করতে একটা plan নাও — Student বা Professional।",
+    noplan: "AI ব্যবহার করতে একটা plan নাও — প্রথম ৭ দিন ফ্রি।",
     expired: "তোমার plan-এর মেয়াদ শেষ। নতুন plan নিলে আবার চালু হবে।",
     quota: "তোমার plan-এর ব্যবহার শেষ। আরেকটা package নিলে বাকি দিনের সাথে যোগ হবে।",
-    daily: "আজকের AI সীমা শেষ, কাল আবার পাবেন। Professional AI-তে সীমা বেশি।",
   },
   choosePlan: "Plan বাছো",
   aiLockedStatus: "AI চালু নেই — plan নাও",
@@ -160,10 +159,9 @@ const en: AssistantStrings = {
   panelTitle: "Assistant",
   aiLock: {
     paused: "An admin has paused your AI for now. Contact the admin if you need it.",
-    noplan: "Choose a plan to use the AI — Student or Professional.",
+    noplan: "Choose a plan to use the AI — the first 7 days are free.",
     expired: "Your plan has run out. A new plan turns the AI back on.",
     quota: "Your plan's usage is used up. Another package adds to whatever days you have left.",
-    daily: "Today's AI limit is reached. It resets tomorrow — Professional AI has higher limits.",
   },
   choosePlan: "Choose a plan",
   aiLockedStatus: "AI is off — choose a plan",

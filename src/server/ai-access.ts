@@ -1,63 +1,37 @@
 import { aiLockOf, type AiLock, type AiQuota } from "@/lib/ai-limits";
-import { startOfDay } from "@/lib/dayjs";
-import type { AiKind } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
-import { getPlanStatus } from "@/server/billing";
-import { runningTier } from "@/server/pricing";
 import { isAdminUser } from "@/server/roles";
+import { trackAccess } from "@/server/tracks";
 import { freshUserFlags } from "@/server/user-flags";
 
 /**
- * Tokens against the user's allowance. Admins have no limit. Everyone else has what their plans
- * give (all approved purchases together) until the plan's days run out; no plan means no allowance.
+ * Whether the user may use the AI now. Admins: always, no limit. Customers: while any of their
+ * tracks is open — a free trial or a paid track plan, both "everything included" (owner,
+ * 2026-12-16), so there is no token cap and no per-day limit. `planEndsAt` is when the open track
+ * that lasts longest closes, or when the last one closed (then the AI is "expired").
  */
-export async function getAiQuota(user: { id: string; email: string }, admin?: boolean): Promise<AiQuota> {
-  if (admin ?? await isAdminUser(user)) {
-    const usage = await prisma.aiUsage.aggregate({ where: { userId: user.id }, _sum: { totalTokens: true } });
-    return { used: usage._sum.totalTokens ?? 0, limit: null };
-  }
-  const [plan, row] = await Promise.all([getPlanStatus(user.id), freshUserFlags(user.id)]);
+export async function getAiQuota(user: { id: string; email: string }, admin?: boolean, { withUsage = false } = {}): Promise<AiQuota> {
+  // The token total is a SUM over all the user's AI calls: only the usage page shows it, so the
+  // shell (every page) and checkAi (every AI call) skip it.
+  const usage = () => (withUsage ? prisma.aiUsage.aggregate({ where: { userId: user.id }, _sum: { totalTokens: true } }).then((result) => result._sum.totalTokens ?? 0) : Promise.resolve(0));
+  if (admin ?? await isAdminUser(user)) return { used: await usage(), limit: null };
+  const [access, row] = await Promise.all([trackAccess(user.id), freshUserFlags(user.id)]);
   const paused = row?.aiPaused ?? false;
-  if (!plan.hasPlan) return { used: 0, limit: 0, planEndsAt: null, paused };
-  return { used: plan.tokensUsed, limit: plan.tokensTotal, planEndsAt: plan.endsAt?.toISOString() ?? null, paused };
-}
-
-const dailyField = { message: "messagesPerDay", scan: "scansPerDay", suggestion: "suggestionsPerDay" } as const;
-
-/** Today's uses of each kind and the limits of the user's best running tier (null without one). */
-export async function aiToday(userId: string) {
-  const tierType = await runningTier(userId);
-  const tier = tierType ? await prisma.aiTier.findUnique({ where: { planType: tierType } }) : null;
-  const counts = await prisma.aiUse.groupBy({ by: ["kind"], where: { userId, createdAt: { gte: startOfDay().toDate() } }, _count: { _all: true } });
-  const used = (kind: AiKind) => counts.find((row) => row.kind === kind)?._count._all ?? 0;
-  return {
-    tier: tier ? { planType: tier.planType, name: tier.name } : null,
-    kinds: (Object.keys(dailyField) as AiKind[]).map((kind) => ({ kind, used: used(kind), limit: tier ? tier[dailyField[kind]] : 0 })),
-  };
+  const states = Object.values(access);
+  const open = states.filter((item) => item.active && item.openUntil).map((item) => item.openUntil!.getTime());
+  if (open.length) return { used: await usage(), limit: null, planEndsAt: new Date(Math.max(...open)).toISOString(), paused };
+  const ended = states.map((item) => item.endedAt?.getTime() ?? 0).filter(Boolean);
+  return { used: 0, limit: 0, planEndsAt: ended.length ? new Date(Math.max(...ended)).toISOString() : null, paused };
 }
 
 /**
- * Checked before every AI call: admins always pass; others need a plan with days and tokens left.
- * With a `kind` it is also one use of the day's limit for that kind (by the user's best running
- * tier) and is counted when allowed; `ref` makes several calls of one action count once (a photo
- * is read twice). Calls without a kind (automatic follow-ups such as the spell check) count nothing.
- * A call that starts just under a limit may finish slightly over it; the next one is then refused.
+ * Checked before every AI call: admins always pass; others need an open track (trial or plan) and
+ * no admin pause. Plans no longer limit kinds of use per day, so nothing is counted here.
  */
-export async function checkAi(user: { id: string; email: string }, kind?: AiKind, ref?: string) {
+export async function checkAi(user: { id: string; email: string }) {
   const admin = await isAdminUser(user);
   const quota = await getAiQuota(user, admin);
-  let blocked: AiLock = aiLockOf(quota, admin, Date.now());
-  if (!blocked && !admin && kind) {
-    const since = startOfDay().toDate();
-    const counted = ref ? await prisma.aiUse.findFirst({ where: { userId: user.id, ref, createdAt: { gte: since } }, select: { id: true } }) : null;
-    if (!counted) {
-      const tierType = await runningTier(user.id);
-      const tier = tierType ? await prisma.aiTier.findUnique({ where: { planType: tierType } }) : null;
-      const used = await prisma.aiUse.count({ where: { userId: user.id, kind, createdAt: { gte: since } } });
-      if (!tier || used >= tier[dailyField[kind]]) blocked = "daily";
-      else await prisma.aiUse.create({ data: { userId: user.id, kind, ref: ref?.slice(0, 64) ?? null } });
-    }
-  }
+  const blocked: AiLock = aiLockOf(quota, admin, Date.now());
   return { allowed: blocked === null, blocked, quota };
 }
 

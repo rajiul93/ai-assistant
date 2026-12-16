@@ -3,17 +3,21 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { PaymentMethod } from "@prisma/client";
-import { ArrowLeft, Check, CheckCircle2, ChevronDown, Copy, CreditCard, Crown, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, ChevronDown, Copy, Info, CreditCard, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { methodNames, taka } from "@/lib/billing-display";
 import { formatBdPhone } from "@/lib/phone";
+import { APP_TIMEZONE, dayjs } from "@/lib/dayjs";
+import { banglaNumber } from "@/lib/bangla-numbers";
+import { perMonth, savingPct, type PlanOffer } from "@/lib/pricing";
+import { TRACK_INFO, TRIAL_DAYS, type Track } from "@/lib/tracks";
+import { planFeatures, readyFeatureCount } from "@/lib/plan-features";
 import { cn } from "@/lib/utils";
 import { payWithCredit, startOnlinePayment, submitPayment, type getBillingOverview } from "@/server/actions/billing";
 import { errorMessage } from "@/lib/user-error";
 
 export type BillingOverview = Awaited<ReturnType<typeof getBillingOverview>>;
-type Quote = BillingOverview["quotes"][number];
-type Tier = "STUDENT" | "PROFESSIONAL";
+export type PurchaseSource = "page" | "chat" | "welcome";
 
 const card = "rounded-3xl bg-white shadow-[0_6px_24px_-12px_rgba(15,23,42,0.15)]";
 const methodStyle: Record<PaymentMethod, string> = {
@@ -21,6 +25,7 @@ const methodStyle: Record<PaymentMethod, string> = {
   NAGAD: "bg-orange-50 text-orange-700 ring-orange-200 data-[on=true]:bg-orange-500 data-[on=true]:text-white data-[on=true]:ring-orange-500",
   SSLCOMMERZ: "bg-blue-50 text-blue-700 ring-blue-200 data-[on=true]:bg-blue-600 data-[on=true]:text-white data-[on=true]:ring-blue-600",
 };
+export const shortDate = (date: Date) => dayjs(date).tz(APP_TIMEZONE).format("D MMM YYYY");
 
 function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
@@ -29,23 +34,15 @@ function CopyButton({ value, label }: { value: string; label: string }) {
   </button>;
 }
 
-/** How a price is made up, line by line — the same numbers the server will charge. */
-function Breakdown({ quote }: { quote: Quote }) {
-  const lines: Array<[string, number]> = [["System", quote.system], [quote.tierName, quote.ai], [quote.allTracks ? `${quote.trackNames.length}টি পরীক্ষা` : quote.trackNames[0], quote.tracks]];
-  const months = quote.days / 30;
-  return <dl className="space-y-1 text-[13px]">
-    {lines.map(([label, value]) => <div key={label} className="flex justify-between gap-3"><dt className="text-slate-600">{label}</dt><dd className="tabular-nums">{taka(value)}</dd></div>)}
-    {quote.tracksDiscount ? <div className="flex justify-between gap-3 text-emerald-700"><dt>সব পরীক্ষায় ছাড়</dt><dd className="tabular-nums">−{taka(quote.tracksDiscount)}</dd></div> : null}
-    {months !== 1 ? <div className="flex justify-between gap-3 text-slate-500"><dt>মাসে {taka(quote.monthly)} × {Number(months.toFixed(2))}</dt><dd className="tabular-nums">{taka(quote.total + quote.durationDiscount)}</dd></div> : null}
-    {quote.durationDiscount ? <div className="flex justify-between gap-3 text-emerald-700"><dt>{quote.durationLabel}-এর ছাড়</dt><dd className="tabular-nums">−{taka(quote.durationDiscount)}</dd></div> : null}
-  </dl>;
-}
-
 const field = "h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono text-[15px] outline-none focus:border-blue-300 focus:bg-white";
 const payButton = "flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.9)] transition hover:bg-blue-700 disabled:opacity-50";
 
-/** Pay for one quote: bKash/Nagad Send Money (checked by an admin) or online through SSLCommerz. */
-function Checkout({ quote, overview, source, onBack, onSubmitted }: { quote: Quote; overview: BillingOverview; source: "page" | "chat"; onBack: () => void; onSubmitted?: () => void }) {
+/**
+ * Pay for one plan: bKash/Nagad Send Money (checked by an admin) or online through SSLCommerz.
+ * `beforePay` runs first (on /welcome it adds the track, so the user can come back into the app
+ * from the payment gateway).
+ */
+function Checkout({ plan, overview, source, onBack, onSubmitted, beforePay }: { plan: PlanOffer; overview: BillingOverview; source: PurchaseSource; onBack: () => void; onSubmitted?: () => void; beforePay?: () => Promise<void> }) {
   const router = useRouter();
   const methods: PaymentMethod[] = [...overview.accounts.map((account) => account.method), ...(overview.gateway ? ["SSLCOMMERZ" as const] : [])];
   const [method, setMethod] = useState<PaymentMethod | null>(methods.length === 1 ? methods[0] : null);
@@ -55,14 +52,15 @@ function Checkout({ quote, overview, source, onBack, onSubmitted }: { quote: Quo
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState<{ amount: number; label: string } | null>(null);
   const account = overview.accounts.find((item) => item.method === method) ?? null;
-  const choice = { planType: quote.planType, track: quote.track, durationId: quote.durationId, source };
+  const choice = { planId: plan.id, source };
   // Affiliate credit comes off the price on the server too; this is only what the page shows.
-  const credit = Math.min(overview.credit, quote.total);
-  const toPay = quote.total - credit;
+  const credit = Math.min(overview.credit, plan.priceBdt);
+  const toPay = plan.priceBdt - credit;
 
   async function payByCredit() {
     setSaving(true);
     try {
+      await beforePay?.();
       const result = await payWithCredit(choice);
       toast.success(`${result.label} চালু হলো — রেফারের আয় দিয়ে`);
       onSubmitted?.();
@@ -79,6 +77,7 @@ function Checkout({ quote, overview, source, onBack, onSubmitted }: { quote: Quo
     if (!account) return;
     setSaving(true);
     try {
+      await beforePay?.();
       const result = await submitPayment({ ...choice, method: account.method, senderNumber: sender, transactionId: trxId });
       setDone({ amount: result.amountBdt, label: result.label });
       onSubmitted?.();
@@ -93,6 +92,7 @@ function Checkout({ quote, overview, source, onBack, onSubmitted }: { quote: Quo
   async function payOnline() {
     setSaving(true);
     try {
+      await beforePay?.();
       const { url } = await startOnlinePayment({ ...choice, phone });
       window.location.assign(url);
     } catch (error) {
@@ -103,28 +103,24 @@ function Checkout({ quote, overview, source, onBack, onSubmitted }: { quote: Quo
 
   if (done) return <div className="rounded-3xl bg-emerald-50 p-4 text-sm text-emerald-900 ring-1 ring-emerald-200">
     <p className="flex items-center gap-2 text-base font-bold"><CheckCircle2 className="size-5" /> Payment জমা হয়েছে</p>
-    <p className="mt-1 leading-relaxed">{done.label} — {taka(done.amount)}। Admin Transaction ID মিলিয়ে approve করলেই plan চালু হবে।</p>
+    <p className="mt-1 leading-relaxed">{done.label} — {taka(done.amount)}। Admin Transaction ID মিলিয়ে approve করলেই plan চালু হবে{source === "welcome" ? " — ততক্ষণ ফ্রি ট্রায়াল চলবে" : ""}।</p>
   </div>;
 
   return <section className={cn(card, "space-y-3 p-3.5 sm:p-5")}>
-    {/* What is being bought: name and total on one line, the make-up folded under it. */}
+    {/* What is being bought, and its price. */}
     <div className="flex items-start gap-2">
       <button type="button" onClick={onBack} aria-label="অন্য plan বাছুন" className="-ml-1 flex size-9 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"><ArrowLeft className="size-5" /></button>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-bold leading-tight">{quote.allTracks ? "সব পরীক্ষা" : quote.trackNames[0]} · {quote.tierName}</p>
-        <p className="text-xs text-slate-500">{quote.durationLabel}</p>
+        <p className="truncate font-bold leading-tight">{TRACK_INFO[plan.track].label} · {plan.label}</p>
+        <p className="text-xs text-slate-500">সব ফিচার, AI সহ · মাসে {taka(perMonth(plan))}</p>
       </div>
-      <p className="shrink-0 text-xl font-extrabold tabular-nums">{taka(quote.total)}</p>
+      <p className="shrink-0 text-xl font-extrabold tabular-nums">{taka(plan.priceBdt)}</p>
     </div>
     {credit > 0 ? <div className="flex items-center justify-between gap-2 rounded-2xl bg-teal-50 px-3 py-2 text-sm text-teal-900 ring-1 ring-teal-200">
       <span>রেফারের আয় <b className="tabular-nums">−{taka(credit)}</b></span>
       <span>দিতে হবে <b className="tabular-nums">{taka(toPay)}</b></span>
     </div> : null}
     {credit > 0 && toPay === 0 ? <button type="button" disabled={saving} onClick={() => void payByCredit()} className={payButton}>{saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} রেফারের আয় দিয়ে নাও</button> : null}
-    <details className="group rounded-2xl bg-slate-50 px-3 py-2 [&_summary::-webkit-details-marker]:hidden">
-      <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-medium text-slate-600">দামের হিসাব <ChevronDown className="size-4 transition-transform group-open:rotate-180" /></summary>
-      <div className="mt-2"><Breakdown quote={quote} /></div>
-    </details>
 
     {toPay === 0 ? null : methods.length ? <div className={cn("grid gap-2", methods.length === 3 ? "grid-cols-3" : methods.length === 2 ? "grid-cols-2" : "grid-cols-1")}>
       {methods.map((item) => <button key={item} type="button" data-on={method === item} onClick={() => setMethod(item)} className={cn("flex h-11 items-center justify-center gap-1.5 rounded-2xl px-2 text-sm font-semibold ring-1 transition", methodStyle[item])}>
@@ -154,91 +150,114 @@ function Checkout({ quote, overview, source, onBack, onSubmitted }: { quote: Quo
   </section>;
 }
 
+const AiBadge = () => <span className="inline-flex items-center gap-0.5 rounded-full bg-violet-50 px-1 py-px align-middle text-[9.5px] font-bold leading-none text-violet-700 ring-1 ring-violet-200"><Sparkles className="size-2.5" />AI</span>;
+const SoonBadge = () => <span className="inline-flex rounded-full bg-amber-50 px-1 py-px align-middle text-[9.5px] font-bold leading-none text-amber-800 ring-1 ring-amber-200">শীঘ্রই</span>;
+
 /**
- * Choosing a plan: the AI tier and how long in one small card, then "all exams" (best value) and
- * each exam as one line — and paying. Made to fit a phone screen; every number comes from the
- * server's quotes and the client only sends what was picked.
+ * Every feature a plan opens, inside the price card (owner, 2026-12-16: a long list under the
+ * cards was too much on a phone). Step headings and feature names only; the ⓘ next to a feature
+ * opens its one-line description right there. The list is src/lib/plan-features.ts.
  */
-export function PlanShop({ overview, source, onSubmitted }: { overview: BillingOverview; source: "page" | "chat"; onSubmitted?: () => void }) {
-  const tiers = overview.catalog.tiers;
-  const durations = overview.catalog.durations;
-  const [tier, setTier] = useState<Tier>(tiers.find((item) => item.planType === "STUDENT")?.planType ?? tiers[0]?.planType ?? "STUDENT");
-  const [durationId, setDurationId] = useState(durations[0]?.id ?? "");
-  const [picked, setPicked] = useState<Quote | null>(null);
-
-  if (!tiers.length || !durations.length || !overview.catalog.tracks.length) return <p className="rounded-3xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500">এখন কোনো plan বিক্রি হচ্ছে না।</p>;
-  if (picked) return <Checkout quote={picked} overview={overview} source={source} onBack={() => setPicked(null)} onSubmitted={onSubmitted} />;
-
-  const find = (track: string) => overview.quotes.find((item) => item.planType === tier && item.durationId === durationId && item.track === track);
-  const all = find("all");
-  const singles = overview.catalog.tracks.map((track) => find(track.id)).filter((item): item is Quote => Boolean(item));
-  const tierInfo = overview.tiers.find((item) => item.planType === tier);
-  const tierName = tiers.find((item) => item.planType === tier)?.name ?? "";
-  const saved = all ? all.tracksDiscount + all.durationDiscount : 0;
-
-  return <div className="space-y-3">
-    {/* Tier and duration together */}
-    <section className={cn(card, "space-y-2.5 p-2.5")}>
-      <div role="radiogroup" aria-label="AI Tier" className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
-        {tiers.map((item) => <button key={item.planType} type="button" role="radio" aria-checked={tier === item.planType} onClick={() => setTier(item.planType)} className={cn("flex h-10 items-center justify-center gap-1.5 rounded-xl text-[13.5px] font-semibold transition", tier === item.planType ? "bg-linear-to-r from-[#3f6ef3] to-[#5a87f8] text-white shadow-[0_6px_14px_-8px_rgba(37,99,235,0.9)]" : "text-slate-600")}>
-          {item.planType === "PROFESSIONAL" ? <Crown className="size-4" /> : <Sparkles className="size-4" />}{item.name}
-        </button>)}
-      </div>
-      {tierInfo ? <p className="text-center text-[12px] text-slate-500">প্রতিদিন <b className="text-slate-800">{tierInfo.messagesPerDay}</b> message · <b className="text-slate-800">{tierInfo.scansPerDay}</b> scan · <b className="text-slate-800">{tierInfo.suggestionsPerDay}</b> suggestion</p> : null}
-      {durations.length > 1 ? <div role="radiogroup" aria-label="মেয়াদ" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(durations.length, 4)}, minmax(0, 1fr))` }}>
-        {durations.map((item) => <button key={item.id} type="button" role="radio" aria-checked={durationId === item.id} onClick={() => setDurationId(item.id)} className={cn("flex h-11 flex-col items-center justify-center rounded-xl text-[13px] font-semibold leading-tight ring-1 transition", durationId === item.id ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-200")}>
-          {item.label}
-          {item.discountPct ? <span className={cn("text-[10.5px] font-bold", durationId === item.id ? "text-emerald-300" : "text-emerald-600")}>−{item.discountPct}%</span> : null}
-        </button>)}
-      </div> : null}
-    </section>
-
-    {/* All exams — best value */}
-    {all ? <section className="rounded-3xl bg-linear-to-br from-[#3f6ef3] via-[#5a87f8] to-[#8fa6fb] p-[1.5px] shadow-[0_14px_32px_-18px_rgba(37,99,235,0.6)]">
-      <div className="rounded-[calc(1.5rem-1.5px)] bg-white p-3.5">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-1.5">
-              <span className="font-bold">সব পরীক্ষা</span>
-              <span className="rounded-full bg-amber-400 px-2 py-px text-[10.5px] font-bold text-amber-950">Best Value</span>
-              {overview.catalog.allTracksDiscountPct ? <span className="rounded-full bg-emerald-50 px-2 py-px text-[10.5px] font-bold text-emerald-700">−{overview.catalog.allTracksDiscountPct}%</span> : null}
-            </p>
-            <p className="mt-0.5 truncate text-[12px] text-slate-500">{all.trackNames.join(" · ")}</p>
-          </div>
-          <div className="shrink-0 text-right">
-            <p className="text-xl font-extrabold tabular-nums leading-tight">{taka(all.total)}</p>
-            {saved ? <p className="text-[11px] font-semibold text-emerald-700">{taka(saved)} সাশ্রয়</p> : null}
-          </div>
-        </div>
-        <button type="button" onClick={() => setPicked(all)} className="mt-2.5 flex h-10 w-full items-center justify-center rounded-xl bg-blue-600 text-sm font-semibold text-white transition hover:bg-blue-700 active:scale-[0.99]">সব পরীক্ষা নিন</button>
-      </div>
-    </section> : null}
-
-    {/* One exam, one line each */}
-    <section className={cn(card, "overflow-hidden")}>
-      <p className="px-3.5 pt-3 text-[12px] text-slate-500"><b className="text-slate-800">একটা পরীক্ষা</b> · প্রতিটায় System + {tierName}</p>
-      <ul className="divide-y divide-slate-100">
-        {singles.map((item) => <li key={item.key}>
-          <button type="button" onClick={() => setPicked(item)} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition active:bg-slate-50">
-            <span className="min-w-0 flex-1 truncate font-semibold">{item.trackNames[0]}</span>
-            <span className="shrink-0 font-bold tabular-nums">{taka(item.total)}</span>
-            <span className="shrink-0 rounded-full bg-blue-50 px-3 py-1.5 text-[13px] font-semibold text-blue-700">নিন</span>
-          </button>
-        </li>)}
+function CardFeatures({ track }: { track: Track }) {
+  const [info, setInfo] = useState<string | null>(null);
+  return <ol className="mt-2.5 space-y-2.5 border-t border-slate-100 pt-2.5">
+    {planFeatures(track).map((group, index) => <li key={group.title}>
+      <p className="text-[11px] font-bold uppercase tracking-wide text-blue-700">{banglaNumber(index + 1)} · {group.title}</p>
+      <ul className="mt-1 space-y-1">
+        {group.items.map((item) => {
+          const id = `${group.title}/${item.title}`;
+          const open = info === id;
+          return <li key={item.title}>
+            <div className="flex items-start gap-1">
+              <Check className={cn("mt-0.5 size-3.5 shrink-0", item.soon ? "text-slate-300" : "text-emerald-600")} />
+              <span className={cn("min-w-0 flex-1 text-[12px] leading-snug", item.soon ? "text-slate-400" : "text-slate-700")}>
+                {item.title}{item.ai ? <> <AiBadge /></> : null}{item.soon ? <> <SoonBadge /></> : null}
+              </span>
+              <button type="button" onClick={() => setInfo(open ? null : id)} aria-expanded={open} aria-label={`${item.title} — কী করে`} className={cn("-my-1 -mr-1 flex size-6 shrink-0 items-center justify-center rounded-full transition", open ? "bg-blue-50 text-blue-600" : "text-slate-400 hover:bg-slate-100")}>
+                <Info className="size-3.5" />
+              </button>
+            </div>
+            {open ? <p className="ml-[18px] mt-1 rounded-lg bg-slate-50 px-2 py-1.5 text-[11.5px] leading-relaxed text-slate-600 ring-1 ring-slate-200/80">{item.detail}</p> : null}
+          </li>;
+        })}
       </ul>
-    </section>
+    </li>)}
+  </ol>;
+}
 
-    {/* The two tiers side by side, folded */}
-    {overview.tiers.length > 1 ? <details className={cn(card, "group px-3.5 py-2.5 [&_summary::-webkit-details-marker]:hidden")}>
-      <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold">AI Tier তুলনা <ChevronDown className="size-4 text-slate-400 transition-transform group-open:rotate-180" /></summary>
-      <table className="mt-2 w-full text-[13px]">
-        <thead><tr className="text-left text-[11px] text-slate-500"><th className="py-1 font-medium">প্রতিদিন</th>{overview.tiers.map((item) => <th key={item.planType} className={cn("py-1 text-right font-semibold", item.planType === tier && "text-blue-700")}>{item.name}</th>)}</tr></thead>
-        <tbody className="divide-y divide-slate-100">
-          {([["Message", "messagesPerDay"], ["ছবি/PDF scan", "scansPerDay"], ["Suggestion", "suggestionsPerDay"]] as const).map(([label, key]) => <tr key={key}><td className="py-1.5 text-slate-600">{label}</td>{overview.tiers.map((item) => <td key={item.planType} className={cn("py-1.5 text-right font-semibold tabular-nums", item.planType === tier && "text-blue-700")}>{item[key]}</td>)}</tr>)}
-          <tr><td className="py-1.5 text-slate-600">মোট AI ব্যবহার</td>{overview.tiers.map((item) => <td key={item.planType} className={cn("py-1.5 text-right font-semibold tabular-nums", item.planType === tier && "text-blue-700")}>{item.aiTimes}×</td>)}</tr>
-        </tbody>
-      </table>
-      <p className="mt-1.5 text-[11px] text-slate-500">দিনের সীমা প্রতিদিন রাত ১২টায় নতুন হয়।</p>
-    </details> : null}
+/**
+ * One card in the row of four: its name, price, button, a few headline lines, and — behind "সব
+ * ফিচার" (opened for all four cards at once, so the row stays even) — every feature.
+ */
+function PlanCard({ title, price, sub, badge, highlight, features, action, track, showAll, onShowAll }: { title: string; price: string; sub?: string; badge?: string; highlight?: boolean; features: string[]; action: React.ReactNode; track: Track; showAll: boolean; onShowAll: () => void }) {
+  return <div className={cn("relative flex min-w-0 flex-col rounded-3xl bg-white p-3.5 ring-1 sm:p-4", highlight ? "ring-2 ring-blue-500 shadow-[0_14px_30px_-18px_rgba(37,99,235,0.7)]" : "ring-slate-200/80 shadow-[0_6px_24px_-14px_rgba(15,23,42,0.25)]")}>
+    {badge ? <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber-400 px-2.5 py-0.5 text-[10.5px] font-bold text-amber-950">{badge}</span> : null}
+    <p className="text-[13.5px] font-bold text-slate-700">{title}</p>
+    <p className="mt-1 text-[22px] font-extrabold leading-tight tabular-nums text-slate-950">{price}</p>
+    <p className="min-h-4 text-[11.5px] text-slate-500">{sub}</p>
+    <ul className="mt-2.5 space-y-1">
+      {features.map((line) => <li key={line} className="flex items-start gap-1.5 text-[12px] leading-snug text-slate-600"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />{line}</li>)}
+    </ul>
+    <div className="mt-3">{action}</div>
+    <button type="button" onClick={onShowAll} aria-expanded={showAll} className="mt-2 flex h-8 w-full items-center justify-center gap-1 rounded-lg text-[12px] font-semibold text-blue-700 hover:bg-blue-50">
+      {showAll ? "ফিচার লুকাও" : `সব ${banglaNumber(readyFeatureCount(track))}টা ফিচার দেখো`}<ChevronDown className={cn("size-3.5 transition-transform", showAll && "rotate-180")} />
+    </button>
+    {showAll ? <CardFeatures track={track} /> : null}
+  </div>;
+}
+
+const PAID_LINES = ["সব ফিচার খোলা", "পেইড AI — দরকারি কাজে সাহায্য", "সমাধান ও ব্যাখ্যা"];
+
+const cardButton = "flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-[13.5px] font-semibold transition active:scale-[0.99] disabled:opacity-60";
+
+/**
+ * A track's four plans side by side (owner, 2026-12-16): the free week, then 1 / 3 / 6 months, each
+ * with everything included — and paying for the one picked. Prices come from the server; the
+ * client sends only the plan's id. Two to a row on phones, four on wide screens.
+ */
+export function PlanShop({ overview, track, source, onTrial, trialBusy, beforePay, onSubmitted }: {
+  overview: BillingOverview;
+  track: Track;
+  source: PurchaseSource;
+  /** Starts this track's free week; without it the trial card only shows its state. */
+  onTrial?: () => void;
+  trialBusy?: boolean;
+  beforePay?: () => Promise<void>;
+  onSubmitted?: () => void;
+}) {
+  const [picked, setPicked] = useState<PlanOffer | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const plans = overview.plans.filter((plan) => plan.track === track);
+  const state = overview.tracks.find((item) => item.track === track);
+  if (picked) return <Checkout plan={picked} overview={overview} source={source} onBack={() => setPicked(null)} onSubmitted={onSubmitted} beforePay={beforePay} />;
+
+  const best = plans.reduce<{ id: string; pct: number } | null>((top, plan) => { const pct = savingPct(plan, plans); return pct && (!top || pct > top.pct) ? { id: plan.id, pct } : top; }, null);
+  const trialEnds = state?.trialEndsAt ? new Date(state.trialEndsAt) : null;
+  const trialAction = state?.trialRunning && trialEnds
+    ? <p className={cn(cardButton, "bg-emerald-50 text-emerald-700")}><Sparkles className="size-4" />চলছে · {shortDate(trialEnds)}</p>
+    : trialEnds
+      ? <p className={cn(cardButton, "bg-slate-100 text-slate-500")}>নেওয়া হয়ে গেছে</p>
+      : state?.chosen
+        ? <p className={cn(cardButton, "bg-slate-100 text-slate-500")}>প্রযোজ্য নয়</p>
+        : onTrial
+          ? <button type="button" disabled={trialBusy} onClick={onTrial} className={cn(cardButton, "bg-blue-600 text-white shadow-[0_10px_20px_-12px_rgba(37,99,235,0.9)] hover:bg-blue-700")}>{trialBusy ? <Loader2 className="size-4 animate-spin" /> : null}ফ্রি শুরু করো</button>
+          : <p className={cn(cardButton, "bg-slate-100 text-slate-500")}>প্রথমবার পাবে</p>;
+
+  return <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 pt-2.5 lg:grid-cols-4">
+    <PlanCard title={`${banglaNumber(TRIAL_DAYS)} দিন`} price="ফ্রি" sub="টাকা বা কার্ড লাগবে না" features={["সব ফিচার খোলা", "পেইড AI সহ", "একবারই পাবে"]} track={track} showAll={showAll} onShowAll={() => setShowAll(!showAll)} highlight={Boolean(onTrial) && !state?.chosen} action={trialAction} />
+    {plans.map((plan) => {
+      const pct = savingPct(plan, plans);
+      return <PlanCard
+        key={plan.id}
+        title={plan.label}
+        price={taka(plan.priceBdt)}
+        sub={plan.days > 30 ? `মাসে ${taka(perMonth(plan))}${pct ? ` · ${banglaNumber(pct)}% কম` : ""}` : "প্রতি মাসে"}
+        badge={best?.id === plan.id ? "সেরা দাম" : undefined}
+        highlight={best?.id === plan.id}
+        features={PAID_LINES} track={track} showAll={showAll} onShowAll={() => setShowAll(!showAll)}
+        action={<button type="button" onClick={() => setPicked(plan)} className={cn(cardButton, best?.id === plan.id ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-slate-900 text-white hover:bg-slate-800")}>এটা নাও</button>}
+      />;
+    })}
+    {!plans.length ? <p className="col-span-full rounded-3xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500">এখন কোনো plan বিক্রি হচ্ছে না।</p> : null}
   </div>;
 }

@@ -1,6 +1,11 @@
 import {
   Contact,
   BookOpen,
+  BookOpenText,
+  History,
+  FileClock,
+  Timer,
+  University,
   BriefcaseBusiness,
   CalendarClock,
   CircleHelp,
@@ -27,6 +32,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { StaffPermission } from "@/lib/staff";
+import type { Track } from "@/lib/tracks";
 
 /** Every signed-in page, for the sidebar, the phone "More" sheet and the page search. */
 export type NavLink = { href: string; label: string; short: string; icon: LucideIcon };
@@ -40,19 +46,40 @@ export const links: NavLink[] = [
   { href: "/notes", label: "Notes", short: "Notes", icon: NotebookPen },
   { href: "/preliminary", label: "Preliminary", short: "Preliminary", icon: ClipboardCheck },
   { href: "/short-questions", label: "Short Question", short: "Short Q", icon: MessageSquareText },
-  { href: "/question-bank", label: "প্রশ্ন ব্যাংক", short: "প্রশ্ন ব্যাংক", icon: Library },
+  // The job bank's two halves are menu items of their own (owner, 2026-12-16); /question-bank
+  // itself stays as the page that links both.
+  { href: "/question-bank/general", label: "জেনারেল", short: "জেনারেল", icon: Library },
+  { href: "/question-bank/previous", label: "বিগত সালের প্রশ্ন", short: "বিগত প্রশ্ন", icon: History },
   { href: "/confusions", label: "Confusion", short: "Confusion", icon: CircleHelp },
   { href: "/videos", label: "ভিডিও", short: "ভিডিও", icon: MonitorPlay },
   { href: "/vocabulary", label: "Vocabulary", short: "Vocabulary", icon: Languages },
   { href: "/typing", label: "Typing Lab", short: "Typing", icon: Keyboard },
   { href: "/messages", label: "Messages", short: "Messages", icon: MessageCircle },
   { href: "/jobs", label: "Jobs", short: "Jobs", icon: BriefcaseBusiness },
+  { href: "/admission/subjects", label: "বিষয়ভিত্তিক পড়া", short: "বিষয়ভিত্তিক", icon: BookOpenText },
+  { href: "/admission/past-questions", label: "বিগত সালের প্রশ্ন", short: "বিগত প্রশ্ন", icon: FileClock },
+  { href: "/admission/model-tests", label: "মডেল টেস্ট", short: "মডেল টেস্ট", icon: Timer },
+  { href: "/admission/applications", label: "অ্যাডমিশন", short: "অ্যাডমিশন", icon: University },
   { href: "/usage", label: "AI Usage", short: "AI Usage", icon: Gauge },
   { href: "/billing", label: "Plans", short: "Plans", icon: CreditCard },
   { href: "/affiliate", label: "রেফার করে আয়", short: "রেফার করে আয়", icon: Share2 },
   { href: "/profile", label: "Profile", short: "Profile", icon: UserRound },
   { href: "/settings", label: "সেটিংস", short: "সেটিংস", icon: Settings },
 ];
+
+/** Pages that belong to one study track (src/lib/tracks.ts); every other page is shared. */
+const TRACK_OF: Record<string, Track> = {
+  "/question-bank/general": "JOB",
+  "/question-bank/previous": "JOB",
+  "/jobs": "JOB",
+  "/admission/subjects": "ADMISSION",
+  "/admission/past-questions": "ADMISSION",
+  "/admission/model-tests": "ADMISSION",
+  "/admission/applications": "ADMISSION",
+};
+
+/** The pages a user with these tracks sees in the menus (a track's pages only with that track). */
+export const linksFor = (tracks: readonly Track[]) => links.filter((link) => !TRACK_OF[link.href] || tracks.includes(TRACK_OF[link.href]));
 
 export const billingAdminLink: NavLink = { href: "/admin/billing", label: "Billing", short: "Billing", icon: Receipt };
 export const staffLink: NavLink = { href: "/admin/staff", label: "Staff", short: "Staff", icon: UsersRound };
@@ -78,7 +105,8 @@ export const searchWords: Record<string, string> = {
   "/notes": "notes নোট নোটস",
   "/preliminary": "preliminary প্রিলিমিনারি mcq এমসিকিউ model test মডেল টেস্ট exam",
   "/short-questions": "short question শর্ট প্রশ্ন লিখিত",
-  "/question-bank": "question bank প্রশ্ন ব্যাংক বিগত সালের প্রশ্ন",
+  "/question-bank/general": "question bank প্রশ্ন ব্যাংক general জেনারেল subject বিষয় chapter অধ্যায় চাকরি job",
+  "/question-bank/previous": "question bank প্রশ্ন ব্যাংক বিগত সালের প্রশ্ন past question bcs বিসিএস প্রাইমারি চাকরি job",
   "/confusions": "confusion কনফিউশন",
   "/videos": "video ভিডিও youtube ইউটিউব class ক্লাস lecture লেকচার",
   "/vocabulary": "vocabulary ভোকাবুলারি শব্দ verb",
@@ -90,6 +118,10 @@ export const searchWords: Record<string, string> = {
   "/affiliate": "refer earn রেফার আয় affiliate অ্যাফিলিয়েট refer রেফার link লিংক commission কমিশন আয়",
   "/profile": "profile প্রোফাইল নাম phone ফোন",
   "/settings": "settings সেটিংস shortcut শর্টকাট quick দ্রুত dock বোতাম",
+  "/admission/subjects": "admission অ্যাডমিশন ভর্তি subject বিষয় জিকে gk বাংলা ইংলিশ english",
+  "/admission/past-questions": "admission অ্যাডমিশন ভর্তি বিগত সালের প্রশ্ন past question",
+  "/admission/model-tests": "admission অ্যাডমিশন ভর্তি model test মডেল টেস্ট exam পরীক্ষা",
+  "/admission/applications": "admission অ্যাডমিশন ভর্তি আবেদন application university ভার্সিটি বিশ্ববিদ্যালয়",
 };
 
 /** Each page's own colour (a gradient), the same in the sidebar and the phone "More" sheet. */
@@ -105,7 +137,8 @@ const TONES: Record<string, string> = {
   "/typing": "from-slate-500 to-slate-700",
   "/preliminary": "from-blue-400 to-indigo-600",
   "/short-questions": "from-cyan-400 to-sky-600",
-  "/question-bank": "from-amber-400 to-orange-500",
+  "/question-bank/general": "from-indigo-400 to-violet-600",
+  "/question-bank/previous": "from-amber-400 to-orange-500",
   "/confusions": "from-fuchsia-400 to-pink-600",
   "/vocabulary": "from-lime-400 to-green-600",
   "/messages": "from-blue-500 to-indigo-600",
@@ -114,6 +147,10 @@ const TONES: Record<string, string> = {
   "/affiliate": "from-emerald-400 to-teal-600",
   "/profile": "from-slate-400 to-slate-600",
   "/settings": "from-zinc-400 to-slate-600",
+  "/admission/subjects": "from-violet-400 to-indigo-600",
+  "/admission/past-questions": "from-purple-400 to-fuchsia-600",
+  "/admission/model-tests": "from-indigo-400 to-violet-700",
+  "/admission/applications": "from-teal-400 to-emerald-600",
   "/admin/billing": "from-emerald-500 to-green-700",
   "/admin/customers": "from-pink-400 to-rose-600",
   "/admin/staff": "from-indigo-400 to-violet-600",
@@ -124,19 +161,29 @@ const TONES: Record<string, string> = {
 export const toneOf = (href: string) => TONES[href] ?? "from-blue-400 to-blue-600";
 
 /**
- * Pages in groups, four to a group where possible so the phone sheet's rows fill. The phone tab
- * bar holds Home, Tasks and Notes (Jobs is under More there); the sidebar lists them and Jobs first as "মূল".
+ * Pages in groups (owner, 2026-12-16): each study track has its own group, shown only to users
+ * with that track (see groupsFor), and comes first; then "টুলস", everything the user works with
+ * themselves (owner: track groups before tools, in the menus and on Home); the phone tab
+ * bar also holds Home, Tasks and Notes, which the sheet leaves out. Account pages are separate.
  */
-export const NAV_GROUPS: Array<{ title: string; hrefs: string[] }> = [
-  { title: "পড়াশোনা", hrefs: ["/subjects", "/plan", "/progress", "/typing"] },
-  { title: "প্রশ্ন ও অনুশীলন", hrefs: ["/preliminary", "/short-questions", "/question-bank", "/confusions"] },
-  { title: "আরো", hrefs: ["/videos", "/vocabulary", "/messages"] },
+export const NAV_GROUPS: Array<{ title: string; hrefs: string[]; track?: Track }> = [
+  // Confusion belongs to both tracks' studies (owner, 2026-12-16), so it sits in both groups; a
+  // user with both tracks sees it twice. A group shows only to users with its track.
+  { title: "চাকরির পড়াশোনা", track: "JOB", hrefs: ["/question-bank/general", "/question-bank/previous", "/jobs", "/confusions"] },
+  { title: "অ্যাডমিশন", track: "ADMISSION", hrefs: ["/admission/subjects", "/admission/past-questions", "/admission/model-tests", "/admission/applications", "/confusions"] },
+  { title: "টুলস", hrefs: ["/tasks", "/notes", "/subjects", "/plan", "/progress", "/preliminary", "/short-questions", "/vocabulary", "/typing", "/videos"] },
+  { title: "আরো", hrefs: ["/messages"] },
 ];
 
 /**
- * Account pages: on the phone they ride on the profile card (except "রেফার করে আয়", a tile under
- * "আরো"), in the sidebar they are a group.
+ * The groups to show for these (already track-filtered) links: a track's group only when the
+ * user has that track — known by one of its own pages being in the list — so a shared page in it
+ * (Confusion) never shows the group alone.
  */
+export const groupsFor = (visible: readonly NavLink[]) =>
+  NAV_GROUPS.filter((group) => !group.track || visible.some((link) => TRACK_OF[link.href] === group.track));
+
+/** Account pages: on the phone they ride on the profile card, in the sidebar they are a group. */
 export const ACCOUNT_LINKS = [
   { href: "/billing", label: "আমার প্ল্যান" },
   { href: "/usage", label: "AI ব্যবহার" },

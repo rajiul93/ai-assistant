@@ -10,8 +10,14 @@ import { useTimerStore } from "@/store/timer";
 
 type Local = ReturnType<typeof useTimerStore.getState>;
 
-/** Without a socket this device asks every 10 s; with one, events arrive at once and this is a safety net. */
-const POLL_MS = { polling: 10_000, live: 45_000 };
+/**
+ * How often to ask the server (each ask is a request + a few queries, so it costs; owner asked to
+ * cut idle traffic, 2026-12-16). Without a socket: every 30 s while a timer runs, every 2 min when
+ * none does — and always at once when Prep comes back into view, which is when another device's
+ * change matters (the user just switched devices). With a socket, events arrive at once and this
+ * is only a safety net.
+ */
+const POLL_MS = { running: 30_000, idle: 120_000, live: 120_000 };
 
 const SYNCED_KEY = "prep:timer-synced";
 
@@ -134,7 +140,12 @@ export function TimerSync() {
     });
 
     void pull();
-    const interval = window.setInterval(() => void pull(), status === "live" ? POLL_MS.live : POLL_MS.polling);
+    let interval = 0;
+    const schedule = () => {
+      const wait = status === "live" ? POLL_MS.live : useTimerStore.getState().running ? POLL_MS.running : POLL_MS.idle;
+      interval = window.setTimeout(() => { void pull().finally(() => { if (!stopped) schedule(); }); }, wait);
+    };
+    schedule();
     const onVisible = () => { if (document.visibilityState === "visible") void pull(); };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
@@ -142,7 +153,7 @@ export function TimerSync() {
       stopped = true;
       unsubscribeStore();
       unsubscribeLive();
-      window.clearInterval(interval);
+      window.clearTimeout(interval);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
     };

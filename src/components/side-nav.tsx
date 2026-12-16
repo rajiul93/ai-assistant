@@ -1,14 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { ACCOUNT_LINKS, NAV_GROUPS, toneOf, type NavLink } from "@/components/nav-links";
+import { IntentLink } from "@/components/intent-link";
+import { ACCOUNT_LINKS, NAV_GROUPS, groupsFor, toneOf, type NavLink } from "@/components/nav-links";
 import { cn } from "@/lib/utils";
 
-const MAIN = ["/dashboard", "/tasks", "/notes", "/jobs"];
+const MAIN = ["/dashboard"];
 
 /**
  * The desktop sidebar's page list: the same groups and colours as the phone "More" sheet, with
- * the daily pages first ("মূল"), then account and admin. A page added later lands in "আরো".
+ * Home first ("মূল"), then tools, the user's track groups, account and admin. A page added later lands in "আরো".
  */
 export function SideNav({ links, adminLinks, isActive, badge }: { links: NavLink[]; adminLinks: NavLink[]; isActive: (href: string) => boolean; badge: (href: string) => number }) {
   const find = (href: string) => links.find((link) => link.href === href);
@@ -16,7 +16,7 @@ export function SideNav({ links, adminLinks, isActive, badge }: { links: NavLink
   const others = links.filter((link) => !listed.has(link.href));
   const sections = [
     { title: "মূল", items: MAIN.map(find) },
-    ...NAV_GROUPS.map((group) => ({ title: group.title, items: [...group.hrefs.map(find), ...(group.title === "আরো" ? others : [])] })),
+    ...groupsFor(links).map((group) => ({ title: group.title, items: [...group.hrefs.map(find), ...(group.title === "আরো" ? others : [])] })),
     { title: "অ্যাকাউন্ট", items: [...ACCOUNT_LINKS.map((item) => find(item.href)), find("/profile")] },
     { title: "Admin", items: adminLinks },
   ]
@@ -32,7 +32,7 @@ export function SideNav({ links, adminLinks, isActive, badge }: { links: NavLink
           const active = isActive(link.href);
           const count = badge(link.href);
           return <li key={link.href}>
-            <Link
+            <IntentLink
               href={link.href}
               aria-current={active ? "page" : undefined}
               className={cn(
@@ -47,7 +47,7 @@ export function SideNav({ links, adminLinks, isActive, badge }: { links: NavLink
               </span>
               <span className="min-w-0 flex-1 truncate">{link.label}</span>
               {count > 0 ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">{count}</span> : null}
-            </Link>
+            </IntentLink>
           </li>;
         })}
       </ul>

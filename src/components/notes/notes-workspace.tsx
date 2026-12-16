@@ -92,17 +92,24 @@ function NoteEditor({ noteId, subjects, topics, premium, onSaved, onDeleted, onB
   }
   const [confirmDelete, setConfirmDelete] = useState(false);
   const latest = useRef({ title: "", content: "" });
+  // The title the list last saw: the list is refetched only when it changes (or on leaving the
+  // note), not after every autosave — that was a second request on every pause in typing.
+  const listedTitle = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const note = noteQuery.data;
   const shownTitle = title ?? note?.title ?? "";
 
   async function save() {
+    // Nothing is waiting once a save starts (leaving the note then doesn't send it again).
+    clearTimeout(timer.current);
+    timer.current = undefined;
     setSaveState("saving");
     try {
-      await updateNote(noteId, latest.current);
+      const sent = latest.current;
+      await updateNote(noteId, sent);
       setSaveState("saved");
-      onSaved();
+      if (sent.title !== listedTitle.current) { listedTitle.current = sent.title; onSaved(); }
     } catch {
       setSaveState("error");
     }
@@ -112,19 +119,28 @@ function NoteEditor({ noteId, subjects, topics, premium, onSaved, onDeleted, onB
     latest.current = { ...latest.current, ...patch };
     setSaveState("unsaved");
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => void save(), 800);
+    // 1.5 s after typing stops (was 0.8 s): fewer saves while writing; leaving the note flushes.
+    timer.current = setTimeout(() => void save(), 1500);
   }
 
   // Seed the save payload once the note loads; flush a pending save when switching notes.
   // Only the first load: refetches (after linking a task, say) must not undo unsaved typing.
   const seeded = useRef(false);
   useEffect(() => {
-    if (note && !seeded.current) { seeded.current = true; latest.current = { title: note.title, content: note.content }; }
+    if (note && !seeded.current) { seeded.current = true; latest.current = { title: note.title, content: note.content }; listedTitle.current = note.title; }
   }, [note]);
+  // Leaving the note: send what is still waiting, and let the list catch up once (order, preview).
   useEffect(() => () => {
     if (timer.current) { clearTimeout(timer.current); void updateNote(noteId, latest.current).then(onSaved).catch(() => {}); }
+    else onSaved();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- flush only on unmount / note switch
   }, [noteId]);
+  // Prep hidden (another tab or app, phone locked, tab closing): save at once rather than wait.
+  useEffect(() => {
+    const flush = () => { if (document.visibilityState === "hidden" && timer.current) void save(); };
+    document.addEventListener("visibilitychange", flush);
+    return () => document.removeEventListener("visibilitychange", flush);
+  });
 
   async function writeWithAi() {
     const text = instruction.trim();

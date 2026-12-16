@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Activity, ArrowDownToLine, ArrowRight, ArrowUpFromLine, CheckCircle2, Crown, Timer, Users } from "lucide-react";
 import { formatTokens, quotaPercent, type AiQuota } from "@/lib/ai-limits";
-import { taka } from "@/lib/billing-display";
 import { dayjs, formatDateTime } from "@/lib/dayjs";
 import { cn } from "@/lib/utils";
 import type { AiUsageBreakdown, AiUserUsage, getAiUsage } from "@/server/queries";
@@ -216,97 +215,49 @@ function QuotaCard({ quota }: { quota: AiQuota }) {
   </section>;
 }
 
-/** A customer's allowance as a share only — token counts are for admins. */
-function CustomerQuotaCard({ quota }: { quota: AiQuota }) {
-  const percent = quotaPercent(quota);
-  return <section className={card}>
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 className={heading}>মোট খরচ</h2>
-      <p className="text-xs text-slate-500">সব plan মিলিয়ে</p>
-    </div>
-    {quota.planEndsAt === null ? <p className="mt-3 text-sm text-slate-600">এখনো কোনো plan নেই। <Link href="/billing" className="font-semibold text-blue-700 underline underline-offset-4">Plan নাও</Link> — তারপর এখানে ব্যবহারের হিসাব দেখাবে।</p> : <div className="mt-3 flex items-center gap-5">
-      <Ring id="plan-ring" percent={percent} size={112} {...ringColors(percent)}><span className="text-2xl font-bold tabular-nums">{percent}%</span><span className="text-[10px] text-slate-500">ব্যবহার</span></Ring>
-      <div className="min-w-0">
-        <p className="text-sm text-slate-600"><b className="tabular-nums text-slate-900">{Math.max(0, Math.round((100 - percent) * 10) / 10)}%</b> বাকি</p>
-        <p className={cn("mt-1 text-sm", percent >= 100 ? "text-rose-600" : "text-slate-500")}>
-          {percent >= 100 ? <>ব্যবহার শেষ — <Link href="/billing" className="font-semibold underline underline-offset-4">আরেকটা package নাও</Link>, বাকি দিনের সাথে যোগ হবে।</> : percent >= 80 ? <>প্রায় শেষ — দরকার হলে <Link href="/billing" className="font-semibold underline underline-offset-4">আরেকটা package</Link> নিতে পারো।</> : "নতুন package নিলে বাকি ব্যবহারের সাথে যোগ হয়।"}
-        </p>
-      </div>
-    </div>}
-  </section>;
-}
-
-type TodayShare = {
-  todayPercent: number;
-  dailySharePercent: number;
-};
-
-/** Today's use, big, as a share of today's allowance (the plan spread evenly over its days) — nothing else. */
-function TodayUsageCard({ today }: { today: TodayShare }) {
-  const ofShare = today.dailySharePercent ? Math.round((today.todayPercent / today.dailySharePercent) * 100) : 0;
-  const colors = ofShare > 100 ? { from: "#f43f5e", to: "#e11d48" } : ofShare >= 80 ? { from: "#fbbf24", to: "#f97316" } : { from: "#34d399", to: "#3f6ef3" };
-  return <section className={cn(card, "flex flex-col items-center text-center")}>
-    <h2 className={cn(heading, "self-start")}>আজকের ব্যবহার</h2>
-    <div className="mt-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, ofShare)} aria-label="Today's use">
-      <Ring id="today-ring" percent={ofShare} size={168} stroke={18} {...colors}>
-        <span className={cn("text-4xl font-bold tabular-nums tracking-tight", ofShare > 100 ? "text-rose-600" : "text-slate-900")}>{ofShare}%</span>
-        <span className="text-xs text-slate-500">আজকের ভাগের</span>
-      </Ring>
-    </div>
-    {ofShare > 100 ? <p className="mt-2 text-xs font-medium text-rose-600">আজকের ভাগের বেশি খরচ হয়েছে।</p> : <p className="mt-2 text-xs text-slate-500">প্রতিদিন সমান ভাগে ব্যবহার করলে plan শেষ পর্যন্ত চলবে।</p>}
-  </section>;
-}
-
-/** A customer's usage page: today's use and the total spent, both as progress bars; no history, no token counts. */
-export type PlanOffer = {
-  /** Had a plan before (it ended), or never bought one. */
-  hadPlan: boolean;
-  tiers: Array<{ planType: string; name: string; messagesPerDay: number; scansPerDay: number; suggestionsPerDay: number; fromMonthly: number | null }>;
-};
-
-/** No running plan: say so plainly and show what each plan gives, with the way to buy one. */
-function NoPlanCard({ offer }: { offer: PlanOffer }) {
+/** Without an open track: say so plainly, with the way to the plans (owner, 2026-10-17; track plans 2026-12-16). */
+function NoPlanCard({ hadPlan }: { hadPlan: boolean }) {
   return <section className="overflow-hidden rounded-3xl bg-linear-to-br from-amber-400 via-orange-400 to-rose-400 p-4 text-white shadow-[0_14px_32px_-18px_rgba(234,88,12,0.7)] sm:p-5">
     <div className="flex items-start gap-3">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/25 ring-1 ring-white/40"><Crown className="size-6" /></span>
       <div className="min-w-0 flex-1">
-        <h2 className="text-lg font-bold leading-snug">{offer.hadPlan ? "তোমার plan-এর মেয়াদ শেষ হয়ে গেছে" : "তোমার কোনো plan চালু নেই"}</h2>
-        <p className="mt-0.5 text-[13px] leading-snug text-white/90">AI দিয়ে প্রশ্নের উত্তর, ছবি থেকে প্রশ্ন পড়া, note লেখা — এগুলো plan চালু থাকলে পাবে। কোনটা নেবে?</p>
+        <h2 className="text-lg font-bold leading-snug">{hadPlan ? "তোমার plan-এর মেয়াদ শেষ হয়ে গেছে" : "তোমার কোনো plan চালু নেই"}</h2>
+        <p className="mt-0.5 text-[13px] leading-snug text-white/90">AI দিয়ে প্রশ্নের উত্তর, ছবি থেকে প্রশ্ন পড়া, note লেখা — plan চালু থাকলে পেইড AI দিয়ে এসব কাজ করা যায়।</p>
       </div>
     </div>
-    {offer.tiers.length ? <div className="mt-3 grid gap-2 sm:grid-cols-2">
-      {offer.tiers.map((tier) => <Link key={tier.planType} href="/billing" className="group rounded-2xl bg-white p-3 text-slate-900 transition hover:shadow-md">
-        <span className="flex items-baseline justify-between gap-2">
-          <span className="font-bold">{tier.name}</span>
-          {tier.fromMonthly !== null ? <span className="shrink-0 text-sm"><span className="text-xs text-slate-500">মাসে </span><b className="tabular-nums">{taka(tier.fromMonthly)}</b><span className="text-xs text-slate-500"> থেকে</span></span> : null}
-        </span>
-        <span className="mt-1 block text-xs text-slate-500">দিনে {number(tier.messagesPerDay)}টা AI প্রশ্ন · {number(tier.scansPerDay)}টা ছবি পড়া · {number(tier.suggestionsPerDay)}টা AI লেখা</span>
-        <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-orange-600 group-hover:underline">এটা নাও <ArrowRight className="size-3.5" /></span>
-      </Link>)}
-    </div> : null}
-    <Link href="/billing" className="mt-3 flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-white/95 text-sm font-bold text-orange-600 shadow-[0_8px_20px_-12px_rgba(154,52,18,0.8)] ring-1 ring-white transition hover:bg-white active:scale-[0.99]">সব plan দেখো <ArrowRight className="size-4" /></Link>
+    <Link href="/billing" className="mt-3 flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-white/95 text-sm font-bold text-orange-600 shadow-[0_8px_20px_-12px_rgba(154,52,18,0.8)] ring-1 ring-white transition hover:bg-white active:scale-[0.99]">Plan দেখো <ArrowRight className="size-4" /></Link>
   </section>;
 }
 
-export function CustomerUsageView({ quota, requests, failed, today, noPlan }: { quota: AiQuota; requests: number; failed: number; today: TodayShare | null; noPlan: PlanOffer | null }) {
+/** An open track: AI is part of it, until the date shown. */
+function OpenPlanCard({ endsAt }: { endsAt: string }) {
+  return <section className={cn(card, "flex items-center gap-4")}>
+    <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-emerald-400 to-teal-600 text-white shadow-[0_8px_16px_-10px_rgba(13,148,136,0.9)]"><CheckCircle2 className="size-6" /></span>
+    <div className="min-w-0 flex-1">
+      <h2 className="text-base font-bold text-slate-900">পেইড AI চালু</h2>
+      <p className="text-sm text-slate-500">{dayjs(endsAt).format("D MMM YYYY")} পর্যন্ত · <Link href="/billing" className="font-semibold text-blue-700 underline underline-offset-4">আমার প্ল্যান</Link></p>
+    </div>
+  </section>;
+}
+
+/** A customer's usage page: whether the AI is open and until when, and how many requests were made. No token counts. */
+export function CustomerUsageView({ quota, requests, failed, hadPlan }: { quota: AiQuota; requests: number; failed: number; hadPlan: boolean }) {
+  // A customer's quota has no limit only while a track is open (getAiQuota); an ended one has limit 0.
+  const open = quota.limit === null && Boolean(quota.planEndsAt);
   return <div className="space-y-4">
     <div>
       <h1 className="text-[28px] font-bold tracking-tight text-slate-900">AI ব্যবহার</h1>
-      <p className="mt-1 text-sm text-slate-500">আজ কতটা AI ব্যবহার হলো, আর তোমার plan-এর মোট কতটা খরচ হয়েছে।</p>
+      <p className="mt-1 text-sm text-slate-500">তোমার AI চালু আছে কি না, আর এ পর্যন্ত কতবার ব্যবহার হলো।</p>
     </div>
-    {noPlan ? <NoPlanCard offer={noPlan} /> : null}
-    {/* Today's share and the plan total describe a running plan; once it has ended they only
-        showed the old plan's numbers ("99.7% বাকি" with nothing left to use), so they go. */}
-    {today && !noPlan ? <TodayUsageCard today={today} /> : null}
-    {noPlan ? null : <CustomerQuotaCard quota={quota} />}
-    {noPlan && !noPlan.hadPlan ? null : <section className={cn(card, "flex items-center gap-4")}>
+    {open ? <OpenPlanCard endsAt={quota.planEndsAt!} /> : <NoPlanCard hadPlan={hadPlan} />}
+    <section className={cn(card, "flex items-center gap-4")}>
       <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-white shadow-[0_8px_16px_-10px_rgba(37,99,235,0.9)]"><Activity className="size-6" /></span>
       <div className="min-w-0 flex-1">
-        <h2 className="text-sm font-semibold text-slate-500">AI requests · {noPlan ? "শেষ plan-এ" : "এই plan-এ"}</h2>
+        <h2 className="text-sm font-semibold text-slate-500">AI requests · মোট</h2>
         <p className="text-2xl font-bold tabular-nums text-slate-900">{number(requests)}</p>
       </div>
       <p className="shrink-0 text-right text-xs text-slate-500"><span className="font-semibold text-emerald-600">{number(requests - failed)}</span> সফল<br /><span className={cn("font-semibold", failed ? "text-orange-600" : "text-slate-400")}>{number(failed)}</span> ব্যর্থ</p>
-    </section>}
+    </section>
   </div>;
 }
 

@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 import { setVoiceAllowed } from "@/lib/voice-access";
 import { useLive } from "@/components/collaboration/live-provider";
 import { NotificationBell } from "@/components/collaboration/notification-bell";
-import { adminLinksFor, billingAdminLink, links } from "@/components/nav-links";
+import { adminLinksFor, billingAdminLink, links, linksFor } from "@/components/nav-links";
+import type { Track } from "@/lib/tracks";
 import type { StaffPermission } from "@/lib/staff";
 import { QuickCreate } from "@/components/quick-create";
 import type { AiLock } from "@/lib/ai-limits";
@@ -35,13 +36,12 @@ import { SideNav } from "@/components/side-nav";
 // bar, so it has no page of its own.
 const tabHrefs = ["/dashboard", "/tasks", "/notes"];
 const tabs = tabHrefs.map((href) => links.find((link) => link.href === href)!);
-const baseMoreLinks = links.filter((link) => !tabHrefs.includes(link.href));
 
 /** "Prep" with its cap, as on the home page design. */
 function Logo() {
   return <Link href="/dashboard" className="block min-w-0">
     <span className="flex items-center gap-1 text-[clamp(22px,6.4vw,28px)] font-extrabold leading-none tracking-tight text-slate-950">Prep<GraduationCap className="size-[clamp(18px,5vw,24px)] -translate-y-1.5 text-blue-600" strokeWidth={2.5} /></span>
-    <span className="mt-1 block text-[clamp(11.5px,3.3vw,14px)] leading-snug text-slate-500 lg:text-xs">চাকরির প্রস্তুতি, এখন আরও সহজ</span>
+    <span className="mt-1 block text-[clamp(11.5px,3.3vw,14px)] leading-snug text-slate-500 lg:text-xs">চাকরি ও অ্যাডমিশনের প্রস্তুতি, এখন আরও সহজ</span>
   </Link>;
 }
 
@@ -64,6 +64,7 @@ export function AppShell({
   permissions,
   pendingPayments,
   quickItems,
+  tracks,
 }: {
   children: React.ReactNode;
   userName: string;
@@ -75,11 +76,15 @@ export function AppShell({
   pendingPayments: number;
   /** The dock's shortcuts after AI chat (src/lib/quick-items.ts). */
   quickItems: string[];
+  /** The study tracks whose menu groups this user sees (staff: both). */
+  tracks: Track[];
 }) {
   const pathname = usePathname();
   // Voice features are admin-only; switched on here, in the browser only (never shared on the server).
   useEffect(() => { setVoiceAllowed(admin); }, [admin]);
   const adminLinks = adminLinksFor(permissions);
+  const visibleLinks = linksFor(tracks);
+  const baseMoreLinks = visibleLinks.filter((link) => !tabHrefs.includes(link.href));
   const moreLinks = [...baseMoreLinks, ...adminLinks];
   const { counts } = useLive();
   const badge = (href: string) => (href === billingAdminLink.href ? pendingPayments : href === "/messages" ? counts.messagesUnread : 0);
@@ -105,7 +110,7 @@ export function AppShell({
           <Logo />
           <NotificationBell className="-mr-1 shrink-0" />
         </div>
-        <SideNav links={links} adminLinks={adminLinks} isActive={isActive} badge={badge} />
+        <SideNav links={visibleLinks} adminLinks={adminLinks} isActive={isActive} badge={badge} />
         {/* Who is signed in, on the home page's blue. */}
         <div className="p-3">
           <div className="flex items-center gap-2.5 rounded-2xl bg-linear-to-br from-[#3f6ef3] via-[#5a87f8] to-[#8fa6fb] p-2.5 text-white shadow-[0_10px_24px_-14px_rgba(37,99,235,0.9)]">
@@ -142,8 +147,8 @@ export function AppShell({
         {/* Pauses the timer while Prep is out of sight (another tab or app, phone locked). */}
         <TimerAwayPause />
         <SubjectPickerDialog />
-        {/* Once a day: check the job applications' links. */}
-        <JobsReminder />
+        {/* Once a day: check the job applications' links (job track only). */}
+        {tracks.includes("JOB") ? <JobsReminder /> : null}
         {/* Desktop only; phones have the chip in the top bar. */}
         <div className="hidden lg:block"><SessionBar /></div>
         {/* Bottom padding leaves room for the tab bar and a running session bar. */}

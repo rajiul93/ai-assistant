@@ -41,7 +41,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
         <div className="relative mt-6 lg:mt-0">
           <HeroIllustration className="pointer-events-none absolute -right-6 -top-4 w-[clamp(120px,36vw,170px)] lg:hidden" />
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-medium ring-1 ring-white/30"><Sparkles className="size-3.5" /> চাকরির প্রস্তুতি, এখন আরও সহজ</p>
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-medium ring-1 ring-white/30"><Sparkles className="size-3.5" /> চাকরি ও অ্যাডমিশনের প্রস্তুতি, এখন আরও সহজ</p>
           <h1 className="mt-4 max-w-[62%] text-[clamp(28px,8vw,52px)] font-bold leading-[1.12] tracking-tight lg:max-w-none">লক্ষ্য সরকারি চাকরি</h1>
           <p className="mt-2 max-w-[62%] text-[15px] leading-snug text-white/90 lg:max-w-md lg:text-lg">পরিকল্পিত প্রস্তুতি, নিশ্চিত অগ্রগতি — সব এক অ্যাপে।</p>
 

@@ -42,16 +42,9 @@ export async function POST(request: Request) {
   const wanted = fill === "all" ? found : found.filter((question) => !question.solution?.trim() || !question.explanation?.trim());
   if (!wanted.length) return Response.json({ results: [], originals: [] });
 
-  // Each question counts once a day toward the plan's AI suggestions; stop at the limit.
-  const allowed: typeof wanted = [];
-  for (const question of wanted) {
-    const { blocked } = await checkAi(user, "suggestion", `prelim-solve:${question.id}`);
-    if (blocked) {
-      if (!allowed.length) return Response.json({ error: blocked === "daily" ? "আজকের AI ব্যবহারের সীমা শেষ।" : "AI এখন ব্যবহার করা যাচ্ছে না।" }, { status: 403 });
-      break;
-    }
-    allowed.push(question);
-  }
+  // Track plans have no per-day limit (2026-12-16): one check for the whole request.
+  if ((await checkAi(user)).blocked) return Response.json({ error: "AI এখন ব্যবহার করা যাচ্ছে না।" }, { status: 403 });
+  const allowed = wanted;
 
   const subject = [set.subject?.name, set.topicName].filter(Boolean).join(" › ");
   const raw = await writeSolutions(allowed.map((question) => ({ id: question.id, subject, question: question.text, options: question.options, correctOption: question.correctIndex + 1 })), user.id, "prelim_solve");

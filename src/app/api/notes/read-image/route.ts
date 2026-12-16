@@ -24,15 +24,14 @@ const PROMPT = `এটা বই, গাইড বা ক্লাসের শ�
 /**
  * One reference photo for "AI দিয়ে লিখুন" → its full text, word for word. Each photo is read on its
  * own at a size where Bangla stays sharp (five in one request were too blurry and too much at
- * once); the note is then updated from the texts. The photos of one request share `batch`, so
- * they count as one scan. Paid.
+ * once); the note is then updated from the texts. Paid.
  */
 export async function POST(request: Request) {
   const user = await requireUser();
   if (!(await hasPremium(user))) return Response.json({ error: "AI দিয়ে note লেখা paid feature — একটা plan নিলে পাবে।" }, { status: 403 });
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "ছবিটা পাঠানো যায়নি — একটু ছোট ছবি দাও।" }, { status: 400 });
-  const { blocked } = await checkAi(user, "scan", `note-photos:${parsed.data.batch}`);
+  const { blocked } = await checkAi(user);
   if (blocked) return Response.json({ error: aiBlockedMessage(blocked) }, { status: 403 });
   const type = sniffType(Buffer.from(parsed.data.data, "base64"));
   if (!type || type === "application/pdf") return Response.json({ error: "শুধু ছবি (JPG, PNG, WebP) পড়া যায়।" }, { status: 400 });

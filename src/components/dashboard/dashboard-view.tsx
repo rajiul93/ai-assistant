@@ -7,6 +7,10 @@ import {
   ChartColumnIncreasing,
   ChevronRight,
   CircleHelp,
+  FileClock,
+  History,
+  Timer,
+  University,
   Crown,
   FileText,
   Keyboard,
@@ -24,6 +28,7 @@ import { ClockToolsCard } from "@/components/dashboard/clock-tools-card";
 import { DailyChallengeCard } from "@/components/dashboard/daily-challenge-card";
 import { DeadlineCountdown } from "@/components/dashboard/deadline-countdown";
 import { HeroIllustration } from "@/components/dashboard/hero-illustration";
+import { IntentLink } from "@/components/intent-link";
 import { HeroPlanButton, TodayPlanStarter, type FirstTask } from "@/components/dashboard/today-plan-starter";
 import { MathText } from "@/components/math-text";
 import { PageFinder } from "@/components/page-finder";
@@ -31,29 +36,78 @@ import { Progress } from "@/components/ui/progress";
 import { APP_TIMEZONE, dayjs } from "@/lib/dayjs";
 import { lastRevisedLabel, needsRevision } from "@/lib/revisions";
 import { cn } from "@/lib/utils";
+import type { Track } from "@/lib/tracks";
 import type { TaskWithRelations } from "@/server/queries";
 
+type Tile = { href: string; label: string; icon: LucideIcon; tone: string; isNew?: boolean };
+
 /**
- * The home page's shortcuts, in the design's pastel tiles — three full rows of five on a phone.
- * Only pages that exist; `isNew` puts a small "নতুন" badge on recently added features.
+ * The home page's shortcuts, in the design's pastel tiles, five to a row on a phone. Grouped like
+ * the menus (owner, 2026-12-16): the user's track groups first — job studies, admission — then
+ * the tools. Only pages that exist; `isNew` puts a small "নতুন" badge on recently added features.
  */
-const quickAccess: Array<{ href: string; label: string; icon: LucideIcon; tone: string; isNew?: boolean }> = [
-  { href: "/question-bank", label: "প্রশ্ন ব্যাংক", icon: BookOpenText, tone: "bg-blue-50 text-blue-600" },
+const confusionTile: Tile = { href: "/confusions", label: "কনফিউশন", icon: CircleHelp, tone: "bg-emerald-50 text-emerald-600" };
+const TRACK_TILES: Record<Track, { title: string; tiles: Tile[] }> = {
+  JOB: { title: "চাকরির পড়াশোনা", tiles: [
+    { href: "/question-bank/general", label: "জেনারেল", icon: BookOpenText, tone: "bg-blue-50 text-blue-600" },
+    { href: "/question-bank/previous", label: "বিগত প্রশ্ন", icon: History, tone: "bg-amber-50 text-amber-600" },
+    { href: "/jobs", label: "চাকরি", icon: BriefcaseBusiness, tone: "bg-pink-50 text-pink-500" },
+    confusionTile,
+  ] },
+  ADMISSION: { title: "অ্যাডমিশন", tiles: [
+    { href: "/admission/subjects", label: "বিষয়ভিত্তিক", icon: BookOpenText, tone: "bg-violet-50 text-violet-600", isNew: true },
+    { href: "/admission/past-questions", label: "বিগত প্রশ্ন", icon: FileClock, tone: "bg-purple-50 text-purple-600", isNew: true },
+    { href: "/admission/model-tests", label: "মডেল টেস্ট", icon: Timer, tone: "bg-indigo-50 text-indigo-600", isNew: true },
+    { href: "/admission/applications", label: "অ্যাডমিশন", icon: University, tone: "bg-teal-50 text-teal-600", isNew: true },
+    confusionTile,
+  ] },
+};
+/** Job studies before admission, as in the menus. */
+const TILE_ORDER: Track[] = ["JOB", "ADMISSION"];
+const toolTiles: Tile[] = [
   { href: "/preliminary", label: "প্রিলিমিনারি", icon: ListChecks, tone: "bg-rose-50 text-rose-500" },
-  { href: "/videos", label: "ভিডিও", icon: MonitorPlay, tone: "bg-red-50 text-red-500", isNew: true },
-  { href: "/messages", label: "মেসেজ", icon: MessageCircle, tone: "bg-cyan-50 text-cyan-600", isNew: true },
-  { href: "/billing", label: "প্রিমিয়াম", icon: Crown, tone: "bg-yellow-50 text-yellow-600", isNew: true },
-  { href: "/confusions", label: "কনফিউশন", icon: CircleHelp, tone: "bg-emerald-50 text-emerald-600" },
+  { href: "/short-questions", label: "শর্ট প্রশ্ন", icon: FileText, tone: "bg-sky-50 text-sky-600" },
   { href: "/notes", label: "নোটস", icon: NotebookPen, tone: "bg-orange-50 text-orange-500" },
   { href: "/plan", label: "স্টাডি প্ল্যান", icon: CalendarCheck, tone: "bg-violet-50 text-violet-600" },
-  { href: "/jobs", label: "চাকরি", icon: BriefcaseBusiness, tone: "bg-pink-50 text-pink-500" },
   { href: "/progress", label: "প্রগতি", icon: ChartColumnIncreasing, tone: "bg-indigo-50 text-indigo-600" },
-  { href: "/short-questions", label: "শর্ট প্রশ্ন", icon: FileText, tone: "bg-sky-50 text-sky-600" },
   { href: "/subjects", label: "বিষয়", icon: BookOpen, tone: "bg-lime-50 text-lime-600" },
+  { href: "/videos", label: "ভিডিও", icon: MonitorPlay, tone: "bg-red-50 text-red-500" },
   { href: "/vocabulary", label: "Vocabulary", icon: Languages, tone: "bg-teal-50 text-teal-600" },
   { href: "/typing", label: "Typing Lab", icon: Keyboard, tone: "bg-amber-50 text-amber-600" },
+  { href: "/messages", label: "মেসেজ", icon: MessageCircle, tone: "bg-cyan-50 text-cyan-600" },
+  { href: "/billing", label: "প্রিমিয়াম", icon: Crown, tone: "bg-yellow-50 text-yellow-600" },
   { href: "/profile", label: "প্রোফাইল", icon: UserRound, tone: "bg-fuchsia-50 text-fuchsia-600" },
 ];
+
+/** The banner's goal line, by the user's tracks. */
+function goalLine(tracks: readonly Track[]) {
+  if (tracks.includes("JOB") && tracks.includes("ADMISSION")) return "লক্ষ্য ভার্সিটি ও চাকরি";
+  return tracks.includes("ADMISSION") ? "লক্ষ্য পছন্দের ভার্সিটি" : "লক্ষ্য সরকারি চাকরি";
+}
+
+/** One group of shortcut tiles under its heading. */
+function TileGroup({ title, tiles, action }: { title: string; tiles: Tile[]; action?: React.ReactNode }) {
+  return <section className="space-y-3">
+    <div className="flex items-center justify-between">
+      <h2 className="text-[clamp(17px,4.9vw,24px)] font-bold tracking-tight text-slate-900">{title}</h2>
+      {action}
+    </div>
+    {/* Phones: just the icon and its name on the page, so five fit a row with room to breathe;
+        from sm up each sits on its own white card, as in the design. */}
+    <nav aria-label={title} className="grid grid-cols-5 gap-x-1 gap-y-4 sm:gap-[clamp(10px,2vw,16px)]">
+      {tiles.map((item) => {
+        const Icon = item.icon;
+        return <IntentLink key={item.href} href={item.href} className="group flex flex-col items-center gap-1.5 text-center transition active:scale-95 sm:rounded-3xl sm:bg-white sm:px-1 sm:py-5 sm:shadow-[0_6px_24px_-12px_rgba(15,23,42,0.15)] sm:hover:-translate-y-0.5">
+          <span className={cn("relative flex size-[clamp(48px,13.6vw,64px)] items-center justify-center rounded-[clamp(15px,4.2vw,20px)] ring-1 ring-white shadow-[0_6px_16px_-10px_rgba(15,23,42,0.35)] sm:shadow-none", item.tone)}>
+            <Icon className="size-[clamp(23px,6.4vw,30px)]" strokeWidth={2} />
+            {item.isNew ? <span className="absolute -right-1.5 -top-1.5 rounded-full bg-rose-500 px-1.5 text-[9.5px] font-bold leading-4 text-white ring-2 ring-[#f3f3ef] sm:ring-white">নতুন</span> : null}
+          </span>
+          <span className="w-full truncate px-0.5 text-[clamp(11px,3vw,15px)] font-medium leading-tight text-slate-700">{item.label}</span>
+        </IntentLink>;
+      })}
+    </nav>
+  </section>;
+}
 
 const card = "rounded-3xl bg-white shadow-[0_6px_24px_-12px_rgba(15,23,42,0.15)]";
 
@@ -74,6 +128,7 @@ export function DashboardView({
   planStartedAt,
   firstTask,
   firstName,
+  tracks,
 }: {
   dateOfBirth: Date | null;
   ageLimitYears: number;
@@ -94,6 +149,8 @@ export function DashboardView({
   planStartedAt: string | null;
   firstTask: FirstTask;
   firstName: string;
+  /** The user's study tracks (staff: both): which shortcut groups and goal line show. */
+  tracks: Track[];
 }) {
   // Whole calendar days until the preparation deadline (app timezone); negative once it has passed.
   const prepDays = preparationDeadline ? dayjs(preparationDeadline).tz(APP_TIMEZONE).startOf("day").diff(dayjs(todayMs).tz(APP_TIMEZONE).startOf("day"), "day") : null;
@@ -118,7 +175,7 @@ export function DashboardView({
         <div aria-hidden className="pointer-events-none absolute -left-10 -top-16 size-56 rounded-full bg-white/10 blur-2xl" />
         <HeroIllustration className="pointer-events-none absolute bottom-[4%] right-[-2%] w-[clamp(132px,40vw,330px)] lg:right-[3%] lg:w-[300px]" />
         <div className="relative max-w-[66%] lg:max-w-[60%]">
-          <h1 className="whitespace-nowrap text-[clamp(23px,6.9vw,50px)] font-bold leading-[1.15] tracking-tight">লক্ষ্য সরকারি চাকরি</h1>
+          <h1 className="whitespace-nowrap text-[clamp(23px,6.9vw,50px)] font-bold leading-[1.15] tracking-tight">{goalLine(tracks)}</h1>
           <p className="mt-[clamp(4px,1.4vw,10px)] text-[clamp(12.5px,3.7vw,20px)] leading-snug text-white/90">পরিকল্পিত প্রস্তুতি, নিশ্চিত অগ্রগতি</p>
           <div className="mt-[clamp(14px,4.4vw,28px)]"><HeroPlanButton startedAt={planStartedAt} firstTask={firstTask} /></div>
         </div>
@@ -140,27 +197,9 @@ export function DashboardView({
         />
       </div>
 
-      {/* Quick access */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[clamp(17px,4.9vw,24px)] font-bold tracking-tight text-slate-900">Quick Access</h2>
-          <PageFinder trigger="see-all" />
-        </div>
-        {/* Phones: just the icon and its name on the page, so five fit a row with room to breathe;
-            from sm up each sits on its own white card, as in the design. */}
-        <nav aria-label="Quick access" className="grid grid-cols-5 gap-x-1 gap-y-4 sm:gap-[clamp(10px,2vw,16px)]">
-          {quickAccess.map((item) => {
-            const Icon = item.icon;
-            return <Link key={item.href} href={item.href} className="group flex flex-col items-center gap-1.5 text-center transition active:scale-95 sm:rounded-3xl sm:bg-white sm:px-1 sm:py-5 sm:shadow-[0_6px_24px_-12px_rgba(15,23,42,0.15)] sm:hover:-translate-y-0.5">
-              <span className={cn("relative flex size-[clamp(48px,13.6vw,64px)] items-center justify-center rounded-[clamp(15px,4.2vw,20px)] ring-1 ring-white shadow-[0_6px_16px_-10px_rgba(15,23,42,0.35)] sm:shadow-none", item.tone)}>
-                <Icon className="size-[clamp(23px,6.4vw,30px)]" strokeWidth={2} />
-                {item.isNew ? <span className="absolute -right-1.5 -top-1.5 rounded-full bg-rose-500 px-1.5 text-[9.5px] font-bold leading-4 text-white ring-2 ring-[#f3f3ef] sm:ring-white">নতুন</span> : null}
-              </span>
-              <span className="w-full truncate px-0.5 text-[clamp(11px,3vw,15px)] font-medium leading-tight text-slate-700">{item.label}</span>
-            </Link>;
-          })}
-        </nav>
-      </section>
+      {/* Shortcuts: the user's track groups first, then the tools (owner, 2026-12-16). */}
+      {TILE_ORDER.filter((track) => tracks.includes(track)).map((track, index) => <TileGroup key={track} title={TRACK_TILES[track].title} tiles={TRACK_TILES[track].tiles} action={index === 0 ? <PageFinder trigger="see-all" /> : undefined} />)}
+      <TileGroup title="টুলস" tiles={toolTiles} action={tracks.length ? undefined : <PageFinder trigger="see-all" />} />
 
       {/* Below the shortcuts everything sits two to a row, phones included, so the page stays short. */}
       <div className="grid grid-cols-2 gap-[clamp(10px,3vw,20px)] lg:grid-cols-3">

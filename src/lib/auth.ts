@@ -145,7 +145,11 @@ export async function upsertUserFromToken(
     throw new Error("Google account email is required.");
   }
 
-  const user = await prisma.user.upsert({
+  // This runs on every token check (each page, at most every 5 minutes per server instance), so
+  // a user whose email and photo are unchanged is only read — the upsert used to write each time.
+  const existing = await prisma.user.findUnique({ where: { firebaseUid } });
+  const unchanged = existing && existing.email === email && existing.image === (picture ?? null);
+  const user = unchanged ? existing : await prisma.user.upsert({
     where: { firebaseUid },
     update: {
       email,

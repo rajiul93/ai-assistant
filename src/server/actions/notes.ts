@@ -205,7 +205,7 @@ export async function generateQuizFromNote(input: { noteId: string; count: numbe
   const note = await ownedNote(user.id, data.noteId);
   const text = htmlToPlainText(note.content).slice(0, 24_000);
   if (text.length < 40) throw userError("Note-এ প্রশ্ন বানানোর মতো যথেষ্ট লেখা নেই।");
-  const { blocked } = await checkAi(user, "suggestion");
+  const { blocked } = await checkAi(user);
   if (blocked) throw userError(aiBlockedMessage(blocked, data.lang === "en" ? "en" : "bn"));
 
   // One call writes up to 20 questions in time. More (up to 50) are split over parts of the note

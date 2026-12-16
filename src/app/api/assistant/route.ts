@@ -90,11 +90,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ type: "clarify", source: "fallback", reply });
     }
   }
-  const { blocked } = await checkAi(user, "message");
+  const { blocked } = await checkAi(user);
   if (blocked) {
     const reply = aiBlockedMessage(blocked, parsed.data.lang === "en" ? "en" : "bn");
     // Offer plans in the chat — except when paused or for today's limit, which buying wouldn't fix.
-    return NextResponse.json({ type: "clarify", source: "fallback", reply, aiLocked: blocked !== "paused" && blocked !== "daily" });
+    return NextResponse.json({ type: "clarify", source: "fallback", reply, aiLocked: blocked !== "paused" });
   }
   // Newline-delimited JSON: {"type":"delta","text"} while the answer is being written (so the page
   // can show and speak it sentence by sentence), then one {"type":"final","reply"}.

@@ -83,8 +83,8 @@ export async function POST(request: Request) {
   if (!(await can(user, "question_bank"))) return Response.json({ error: "এটা করতে প্রশ্ন ব্যাংক permission লাগবে।" }, { status: 403 });
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "লেখাটা খালি বা খুব বড়।" }, { status: 400 });
-  const { kind, text, batch } = parsed.data;
-  const { blocked } = await checkAi(user, "suggestion", `bank-paste:${batch}`);
+  const { kind, text } = parsed.data;
+  const { blocked } = await checkAi(user);
   if (blocked) return Response.json({ error: "AI এখন ব্যবহার করা যাচ্ছে না।" }, { status: 403 });
 
   const raw = await callAI((kind === "mcq" ? MCQ_PROMPT : SHORT_PROMPT) + text, { responseSchema: kind === "mcq" ? mcqSchema : shortSchema, userId: user.id, feature: "bank_paste", timeoutMs: 55_000 });

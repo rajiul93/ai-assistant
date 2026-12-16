@@ -27,8 +27,8 @@ function useAction() {
 
 const methodChip: Record<PaymentMethod, string> = { BKASH: "bg-pink-100 text-pink-700", NAGAD: "bg-orange-100 text-orange-700", SSLCOMMERZ: "bg-blue-100 text-blue-700" };
 
-/** What was bought. New plans carry their tier in the name already ("BCS · Student AI · ১ মাস"); old packages don't. */
-const planLabel = (payment: AdminPayment) => (payment.breakdown ? payment.packageName : `${planInfo[payment.planType].label} · ${payment.packageName}`);
+/** What was bought. Track plans and tier plans carry it in the name ("অ্যাডমিশন · ৩ মাস"); old packages don't. */
+const planLabel = (payment: AdminPayment) => (payment.breakdown || !payment.planType ? payment.packageName : `${planInfo[payment.planType].label} · ${payment.packageName}`);
 
 /** Compact on phones: who (name and email) and how much, the TrxID to match (with copy), then Approve/Reject. */
 function PaymentRow({ payment }: { payment: AdminPayment }) {

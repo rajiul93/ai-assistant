@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   const user = await requireUser();
   // Only admins add to the shared tables, so only they need the helper.
   if (!(await can(user, "vocabulary"))) return Response.json({ error: "এটা করতে শব্দভান্ডার permission লাগবে।" }, { status: 403 });
-  const { blocked } = await checkAi(user, "suggestion");
+  const { blocked } = await checkAi(user);
   if (blocked) return aiError(blocked);
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "আগে শব্দটা লেখো।" }, { status: 400 });

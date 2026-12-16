@@ -30,7 +30,7 @@ import {
 import { HeroIllustration } from "@/components/dashboard/hero-illustration";
 import { cn } from "@/lib/utils";
 
-/** Prices for one duration (a month), worked out on the server from the current pricing. */
+/** Each track's plan prices (columns = plan lengths), read on the server from the current plans. */
 export type LandingPricing = { durationLabel: string; discountPct: number; tiers: string[]; rows: Array<{ name: string; all: boolean; prices: number[] }>; from: number; online: boolean };
 
 const taka = (value: number) => `৳${value.toLocaleString("en-IN")}`;
@@ -266,7 +266,7 @@ export function LandingPage({ pricing }: { pricing: LandingPricing | null }) {
           <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-56 w-[32rem] -translate-x-1/2 rounded-full bg-white/15 blur-3xl" />
           <div className="relative mx-auto max-w-2xl">
             <h2 className="text-[clamp(24px,6.6vw,44px)] font-bold leading-tight tracking-tight">আজ থেকেই গুছিয়ে পড়া শুরু হোক</h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-white/90">Free-তে শুরু করুন। দরকার হলে পরে plan নিন: পরীক্ষা বেছে নিন, সাথে AI — {pricing?.online ? "bKash, Nagad বা card-এ" : "bKash বা Nagad-এ"}।</p>
+            <p className="mt-3 text-[15px] leading-relaxed text-white/90">প্রথম ৭ দিন একদম ফ্রি, সব ফিচার খোলা। তারপর অ্যাডমিশন বা চাকরির plan নিন — {pricing?.online ? "bKash, Nagad বা card-এ" : "bKash বা Nagad-এ"}।</p>
             {pricing ? <div className="mt-7 overflow-hidden rounded-2xl bg-white/15 text-left ring-1 ring-white/25">
               <div className="grid grid-cols-[1fr_repeat(var(--tiers),minmax(4.5rem,auto))] gap-x-3 px-4 py-2.5 text-[11.5px] font-medium text-white/80" style={{ ["--tiers" as string]: pricing.tiers.length }}>
                 <span>{pricing.durationLabel}</span>{pricing.tiers.map((tier) => <span key={tier} className="text-right">{tier}</span>)}
@@ -279,7 +279,7 @@ export function LandingPage({ pricing }: { pricing: LandingPricing | null }) {
             <div className="mt-7 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
               <Link href="/login" className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-blue-700 transition hover:bg-blue-50 active:scale-95 sm:w-auto">Free-তে শুরু করুন <ArrowRight className="size-4" /></Link>
             </div>
-            <p className="mt-3 text-xs text-white/80">প্রতিটা plan-এ System, AI আর পরীক্ষা — বেশি মেয়াদে আরও ছাড়</p>
+            <p className="mt-3 text-xs text-white/80">প্রতিটা plan-এ সব কিছু, AI সহ — বেশি মেয়াদে কম দাম</p>
           </div>
         </div>
       </section>

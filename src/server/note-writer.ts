@@ -66,7 +66,7 @@ ${numbered}`}${imageRule}
 - op "delete": block-টা বাদ দাও (html ফাঁকা)।
 - যে block বদলানোর দরকার নেই সেটা edits-এ রাখবে না। একই কথা দুবার লিখবে না।
 - html হবে note-এর নিয়ম মেনে সরল HTML (তালিকা হলে পুরো <ol>/<ul>, টেবিল হলে পুরো <table>)। Note ফাঁকা হলে পুরো note insert_after 0 দিয়ে দাও।`;
-  const { blocked } = await checkAi(user, "suggestion");
+  const { blocked } = await checkAi(user);
   if (blocked) throw userError(aiBlockedMessage(blocked, data.lang === "en" ? "en" : "bn"));
   const raw = await callAI(prompt, { responseSchema: editsSchema, userId: user.id, feature: "note_writer", timeoutMs: 55_000, reasoning: references.length ? "low" : undefined });
   if (!raw) throw userError(data.lang === "en" ? "The AI isn't responding right now. Please try again in a moment." : "AI এখন সাড়া দিচ্ছে না। একটু পরে আবার চেষ্টা করো।");

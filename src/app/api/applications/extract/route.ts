@@ -9,7 +9,7 @@ export const maxDuration = 60;
 /** Reads an applicant's copy (PDF/image) and returns the application form's fields, filled in. */
 export async function POST(request: Request) {
   const user = await requireUser();
-  const { blocked } = await checkAi(user, "scan");
+  const { blocked } = await checkAi(user);
   if (blocked) return Response.json({ error: aiBlockedMessage(blocked) }, { status: 403 });
   const parsed = extractRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Only images (JPG, PNG, WebP) or PDFs can be read." }, { status: 400 });

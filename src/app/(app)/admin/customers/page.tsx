@@ -61,7 +61,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     prisma.aiUsage.groupBy({ by: ["userId"], where: { userId: { in: ids } }, _max: { createdAt: true } }),
   ]);
   // The same plan name as on the admin Billing page; old package payments also say their tier.
-  const planLabel = (payment: (typeof entitlements)[number]["payment"]) => (payment.breakdown ? payment.packageName : `${planInfo[payment.planType].label} · ${payment.packageName}`);
+  const planLabel = (payment: (typeof entitlements)[number]["payment"]) => (payment.breakdown || !payment.planType ? payment.packageName : `${planInfo[payment.planType].label} · ${payment.packageName}`);
 
   const rows = users.map((user) => {
     const paidRow = spent.find((item) => item.userId === user.id);

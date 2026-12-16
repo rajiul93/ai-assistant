@@ -54,8 +54,11 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
       if (!response.ok) throw new Error("live");
       return response.json();
     },
-    // With a socket, events drive refetches and this is only a safety net.
-    refetchInterval: status === "live" ? 60_000 : 20_000,
+    // With a socket, events drive refetches and this is only a safety net. Without one, once a
+    // minute (was 20 s; each poll is a request + ~6 queries on every open page — owner asked to cut
+    // idle traffic, 2026-12-16) plus on focus, and after the user's own actions (`refresh`).
+    // React Query stops it while the tab is hidden.
+    refetchInterval: status === "live" ? 300_000 : 60_000,
     refetchOnWindowFocus: true,
     staleTime: 5_000,
   });

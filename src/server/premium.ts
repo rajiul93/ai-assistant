@@ -1,18 +1,19 @@
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
-import { getPlanStatus } from "@/server/billing";
 import { canOpenExam } from "@/server/pricing";
 import { isAdminUser } from "@/server/roles";
+import { anyTrackActive } from "@/server/tracks";
 
 /**
  * Paid features of the study content (owner, 2026-10-13): solutions and explanations, and sending
- * a Question Bank set to Preliminary. Open to anyone whose bought plan is still running, and always
+ * a Question Bank set to Preliminary. Open to anyone with a track open (trial or plan), and always
  * to admins and the super admin. Checked on the server — a locked solution never reaches the page.
  * Server-only (not a server action), once per request.
  */
 export const hasPremium = cache(async (user: { id: string; email: string }) => {
   if (await isAdminUser(user)) return true;
-  return (await getPlanStatus(user.id)).active;
+  // A track plan or a track's free week is everything included (owner, 2026-12-16).
+  return anyTrackActive(user.id);
 });
 
 /**
