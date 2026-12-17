@@ -6,7 +6,7 @@ import { ArrowRightLeft, BookMarked, FolderOpen, Landmark, Pencil, Plus, Trash2 
 import { createBankCategory, deleteBankCategory, renameBankCategory } from "@/server/actions/question-bank";
 import { createBankChapter, createBankSubject, deleteBankChapter, deleteBankSubject, moveBankChapter, renameBankChapter, renameBankSubject } from "@/server/actions/question-bank-general";
 import { adminButton, ConfirmDelete, iconButton, MoveDialog, NameDialog, useBankRun } from "./bank-admin";
-import { BankEmpty, BankTile, rowTileGrid, tileGrid, wideTileGrid } from "./bank-nav";
+import { BankEmpty, BankTile, GENERAL, rowTileGrid, tileGrid, wideTileGrid } from "./bank-nav";
 
 /**
  * The folder levels of the Question Bank — subjects, chapters, categories — as card grids. Staff
@@ -102,27 +102,31 @@ function FolderGrid({ folders, canEdit, icon, noun, empty, onAdd, onRename, onDe
   </div>;
 }
 
-export function SubjectGrid({ subjects, canEdit, header }: { subjects: Array<{ id: string; name: string; chapters: number }>; canEdit: boolean; header?: ReactNode }) {
+/**
+ * `base`: where the subject pages live. The admission track shows the same subjects and chapters
+ * under /admission/subjects (owner, 2026-12-17: both tracks study the same lessons).
+ */
+export function SubjectGrid({ subjects, canEdit, header, base = GENERAL.href }: { subjects: Array<{ id: string; name: string; chapters: number }>; canEdit: boolean; header?: ReactNode; base?: string }) {
   const router = useRouter();
   return <FolderGrid canEdit={canEdit} icon={BookMarked} noun="Subject" empty="এখনো কোনো subject নেই।" colourful rows header={header}
-    folders={subjects.map((subject) => ({ id: subject.id, title: subject.name, detail: subject.chapters ? `${subject.chapters}টি chapter` : "Chapter নেই", href: `/question-bank/general/${subject.id}` }))}
-    onAdd={async (name) => { const { id } = await createBankSubject(name); router.push(`/question-bank/general/${id}`); }}
+    folders={subjects.map((subject) => ({ id: subject.id, title: subject.name, detail: subject.chapters ? `${subject.chapters}টি chapter` : "Chapter নেই", href: `${base}/${subject.id}` }))}
+    onAdd={async (name) => { const { id } = await createBankSubject(name); router.push(`${base}/${id}`); }}
     onRename={renameBankSubject} onDelete={deleteBankSubject} />;
 }
 
-export function ChapterGrid({ subjectId, chapters, others, canEdit }: { subjectId: string; chapters: Array<{ id: string; name: string; description: string | null; articles: number; mcqs: number; shorts: number }>; others: Array<{ id: string; name: string }>; canEdit: boolean }) {
+export function ChapterGrid({ subjectId, chapters, others, canEdit, base = GENERAL.href }: { subjectId: string; chapters: Array<{ id: string; name: string; description: string | null; articles: number; mcqs: number; shorts: number }>; others: Array<{ id: string; name: string }>; canEdit: boolean; /** As SubjectGrid's. */ base?: string }) {
   const router = useRouter();
   const detail = (chapter: (typeof chapters)[number]) => [chapter.articles && `${chapter.articles} article`, chapter.mcqs && `${chapter.mcqs} MCQ`, chapter.shorts && `${chapter.shorts} short`].filter(Boolean).join(" · ") || "এখনো খালি";
   return <FolderGrid canEdit={canEdit} icon={FolderOpen} noun="Chapter" empty="এই subject-এ এখনো কোনো chapter নেই।" withDescription
-    folders={chapters.map((chapter) => ({ id: chapter.id, title: chapter.name, description: chapter.description, detail: detail(chapter), href: `/question-bank/general/${subjectId}/${chapter.id}` }))}
-    onAdd={async (name, description) => { const { id } = await createBankChapter(subjectId, name, description); router.push(`/question-bank/general/${subjectId}/${id}`); }}
+    folders={chapters.map((chapter) => ({ id: chapter.id, title: chapter.name, description: chapter.description, detail: detail(chapter), href: `${base}/${subjectId}/${chapter.id}` }))}
+    onAdd={async (name, description) => { const { id } = await createBankChapter(subjectId, name, description); router.push(`${base}/${subjectId}/${id}`); }}
     onRename={renameBankChapter} onDelete={deleteBankChapter}
     move={{ title: "Chapter-টা কোন subject-এ যাবে?", targets: others.map((subject) => ({ id: subject.id, label: subject.name })), onMove: moveBankChapter }} />;
 }
 
-export function CategoryGrid({ categories, canEdit }: { categories: Array<{ id: string; name: string; slug: string; exam: string | null; sets: number; questions: number }>; canEdit: boolean }) {
+export function CategoryGrid({ categories, canEdit, header }: { categories: Array<{ id: string; name: string; slug: string; exam: string | null; sets: number; questions: number }>; canEdit: boolean; header?: ReactNode }) {
   const router = useRouter();
-  return <FolderGrid canEdit={canEdit} icon={Landmark} noun="Category" empty="এখনো কোনো category নেই।"
+  return <FolderGrid canEdit={canEdit} icon={Landmark} noun="Category" empty="এখনো কোনো category নেই।" colourful rows header={header}
     folders={categories.map((category) => ({
       id: category.id, title: category.name, href: `/question-bank/previous/${category.slug}`,
       detail: category.sets ? `${category.sets}টি set · ${category.questions}টি প্রশ্ন` : "এখনো যোগ হয়নি",

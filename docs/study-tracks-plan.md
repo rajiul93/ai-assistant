@@ -38,8 +38,13 @@ admission pages. Started 2026-12-16 on `dev`.
     it shows twice. A track group shows by the group's `track` (`groupsFor` in `nav-links.ts`),
     not by its links, so a shared page never shows the other track's group.
   - **আরো**: Messages. **অ্যাকাউন্ট**: Plans, AI ব্যবহার, রেফার করে আয়, সেটিংস (+ Profile).
-- **Admission content (later, not now)**: subject content comes from the super admin's existing
-  Question Bank pages (subject → chapter → article / MCQ / short question); past admission
+- **Admission বিষয়ভিত্তিক পড়া = the job track's, shared** (owner, 2026-12-17: "the two studies
+  are ~90% the same"): `/admission/subjects` → `/[subjectId]` → `/[chapterId]` shows the very same
+  `BankSubject` → `BankChapter` → article / MCQ / short question rows as `/question-bank/general`,
+  with no track column and no copy — a subject or lesson added or edited on either page shows on
+  both. Same components (`SubjectGrid` / `ChapterGrid` take a `base` path), same actions and access
+  rules; only the breadcrumb differs (অ্যাডমিশন › বিষয়ভিত্তিক পড়া). `revalidateBank` refreshes both.
+- **Admission content (later, not now)**: past admission
   questions work like the BCS past-year sets (category → year → set, sent to Preliminary); model
   tests are Preliminary-style timed exams. For now these three are empty "শীঘ্রই আসছে" pages.
 - The project is **not live yet**: no old customers or old plans need to be kept working.
@@ -78,8 +83,8 @@ Assumed by Claude, not yet confirmed by the owner (change here if the owner says
   which track), `linksFor(tracks)`, new `NAV_GROUPS` (above). `AppShell` takes `tracks` and passes
   only visible links to the sidebar and the More sheet. Sidebar "মূল" is now only Home. On phones
   "রেফার করে আয়" moved from an "আরো" tile to the profile card's account buttons (2×2 grid).
-- Admission pages: `src/app/(app)/admission/{subjects,past-questions,model-tests,applications}/page.tsx` using
-  `src/components/admission/coming-soon.tsx`.
+- Admission pages: `src/app/(app)/admission/{past-questions,model-tests,applications}/page.tsx` using
+  `src/components/admission/coming-soon.tsx`; `admission/subjects` is the shared bank (above).
 - **Home** (`src/components/dashboard/dashboard-view.tsx`, `tracks` from `tracksOf` in the
   dashboard page): the banner's goal line follows the tracks (চাকরি: "লক্ষ্য সরকারি চাকরি",
   অ্যাডমিশন: "লক্ষ্য পছন্দের ভার্সিটি", both: "লক্ষ্য ভার্সিটি ও চাকরি"); the shortcut tiles come in
@@ -144,7 +149,7 @@ Verified: `pnpm typecheck`, `pnpm lint`, `pnpm test` (177). Not tried in a brows
 ## Traffic audit (2026-12-16)
 
 The owner asked for a whole-project check of wasted requests; findings and fixes are recorded in
-CLAUDE.md → "Server cost and traffic". Touching this feature: `JobsReminder` mounts only for the
+CLAUDE.md → "Server cost and traffic" (requests and payload sizes). Touching this feature: `JobsReminder` mounts only for the
 JOB track; Home's tiles and the sidebar prefetch on intent (`IntentLink`).
 
 ## Known gaps
@@ -166,6 +171,6 @@ JOB track; Home's tiles and the sidebar prefetch on intent (`IntentLink`).
 3. **After-trial free part**: what stays open without a plan — waiting for the owner's list.
 4. **Customer roles for staff**: track + trial/paid per customer on `/admin/customers` (or its own
    menu), with manual add/remove of a track.
-5. **Admission content**: subject pages from the bank's General half, past admission questions as
+5. **Admission content**: ~~subject pages~~ (done 2026-12-17: the shared General bank), past admission questions as
    bank categories (by university/unit), model tests (Preliminary-style), and the admission
    applications page (what it holds: owner will say).

@@ -37,6 +37,8 @@ async function requireBankEditor() {
 
 function revalidateBank() {
   revalidatePath("/question-bank", "layout");
+  // The admission track shows the same subjects and chapters there.
+  revalidatePath("/admission/subjects", "layout");
 }
 
 const duplicate = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
@@ -98,8 +100,9 @@ export async function getBankChapter(id: string) {
     articles: chapter.articles.map((article) => (open(article) ? { ...article, locked: false } : { ...article, content: "", locked: true })),
     // `taken`: how many times I've sent this MCQ to my Preliminary.
     questions: chapter.questions.map((question) => (open(question)
-      ? { ...gateNotes(question, true), locked: false, taken: taken.get(question.id) ?? 0 }
-      : { ...gateNotes({ ...question, text: "", options: [], correctIndex: -1 }, false), locked: true, taken: taken.get(question.id) ?? 0 })),
+      // Readers get only whether notes exist (`lazy`, fetched on opening); staff the text, to edit.
+      ? { ...gateNotes(question, canEdit), locked: false, lazy: !canEdit, taken: taken.get(question.id) ?? 0 }
+      : { ...gateNotes({ ...question, text: "", options: [], correctIndex: -1 }, false), locked: true, lazy: false, taken: taken.get(question.id) ?? 0 })),
     shorts: chapter.shortQuestions.map((short) => (open(short) ? { ...short, locked: false } : { ...short, question: "", answer: "", locked: true })),
   };
 }

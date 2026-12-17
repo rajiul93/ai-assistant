@@ -8,8 +8,10 @@ import { ChevronRight, type LucideIcon } from "lucide-react";
  */
 
 export const BANK_HOME = { label: "প্রশ্ন ব্যাংক", href: "/question-bank" };
-export const GENERAL = { label: "General", href: "/question-bank/general" };
+export const GENERAL = { label: "বিষয়ভিত্তিক পড়া", href: "/question-bank/general" };
 export const PREVIOUS = { label: "বিগত বছরের প্রশ্ন", href: "/question-bank/previous" };
+/** The admission track's view of the same General half (shared subjects and chapters). */
+export const ADMISSION_SUBJECTS = { label: "বিষয়ভিত্তিক পড়া", href: "/admission/subjects" };
 
 /** "প্রশ্ন ব্যাংক › ১১–২০ গ্রেড › বিগত সালের প্রশ্ন": every level but the last is a link back. */
 export function BankBreadcrumb({ trail }: { trail: Array<{ label: string; href?: string }> }) {
