@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRightLeft, BookMarked, FolderOpen, Landmark, Pencil, Plus, Trash2 } from "lucide-react";
 import { createBankCategory, deleteBankCategory, renameBankCategory } from "@/server/actions/question-bank";
 import { createBankChapter, createBankSubject, deleteBankChapter, deleteBankSubject, moveBankChapter, renameBankChapter, renameBankSubject } from "@/server/actions/question-bank-general";
 import { adminButton, ConfirmDelete, iconButton, MoveDialog, NameDialog, useBankRun } from "./bank-admin";
-import { BankEmpty, BankTile, tileGrid, wideTileGrid } from "./bank-nav";
+import { BankEmpty, BankTile, rowTileGrid, tileGrid, wideTileGrid } from "./bank-nav";
 
 /**
  * The folder levels of the Question Bank — subjects, chapters, categories — as card grids. Staff
@@ -46,8 +46,12 @@ function softColours(ids: string[]) {
   return picked.map((index) => softCards[index]);
 }
 
-function FolderGrid({ folders, canEdit, icon, noun, empty, onAdd, onRename, onDelete, move, withDescription = false, colourful = false }: {
+function FolderGrid({ folders, canEdit, icon, noun, empty, onAdd, onRename, onDelete, move, withDescription = false, colourful = false, header, rows = false }: {
   folders: Folder[];
+  /** The breadcrumb: given, the add button sits at its right end instead of in a staff bar (saves height on phones). */
+  header?: ReactNode;
+  /** One short full-width row per item on phones. */
+  rows?: boolean;
   /** Each card in its own soft colour (subjects). */
   colourful?: boolean;
   /** Chapters: a short description under the name, and one card per row on phones. */
@@ -67,13 +71,16 @@ function FolderGrid({ folders, canEdit, icon, noun, empty, onAdd, onRename, onDe
   const colours = colourful ? softColours(folders.map((folder) => folder.id)) : null;
 
   return <div className="space-y-3">
-    {canEdit ? <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-violet-200 bg-violet-50/80 p-3">
+    {header ? <div className="flex min-h-9 items-center gap-2">
+      <div className="min-w-0 flex-1">{header}</div>
+      {canEdit ? <button type="button" onClick={() => setEditing({ kind: "add" })} aria-label={`নতুন ${noun} যোগ করো`} title={`নতুন ${noun}`} className={`${adminButton} shrink-0 bg-violet-50`}><Plus className="size-4" /> {noun}</button> : null}
+    </div> : canEdit ? <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-violet-200 bg-violet-50/80 p-3">
       <span className="mr-auto text-xs font-semibold text-violet-900">Admin</span>
       <button type="button" onClick={() => setEditing({ kind: "add" })} className={adminButton}><Plus className="size-4" /> {noun} যোগ করো</button>
     </div> : null}
 
-    {folders.length ? <div className={withDescription ? wideTileGrid : tileGrid}>
-      {folders.map((folder, index) => <BankTile key={folder.id} href={folder.href} icon={icon} tone={colours ? colours[index].icon : tones[index % tones.length]} surface={colours?.[index].surface} title={folder.title} description={folder.description} detail={folder.detail}
+    {folders.length ? <div className={rows ? rowTileGrid : withDescription ? wideTileGrid : tileGrid}>
+      {folders.map((folder, index) => <BankTile key={folder.id} href={folder.href} icon={icon} tone={colours ? colours[index].icon : tones[index % tones.length]} surface={colours?.[index].surface} title={folder.title} description={folder.description} detail={folder.detail} row={rows}
         actions={canEdit ? <>
           <button type="button" onClick={() => setEditing({ kind: "rename", folder })} aria-label={`${folder.title} নাম বদলাও`} title="নাম বদলাও" className={iconButton}><Pencil className="size-3.5" /></button>
           {move ? <button type="button" onClick={() => setEditing({ kind: "move", folder })} aria-label={`${folder.title} সরাও`} title="অন্য জায়গায় সরাও" className={iconButton}><ArrowRightLeft className="size-3.5" /></button> : null}
@@ -95,9 +102,9 @@ function FolderGrid({ folders, canEdit, icon, noun, empty, onAdd, onRename, onDe
   </div>;
 }
 
-export function SubjectGrid({ subjects, canEdit }: { subjects: Array<{ id: string; name: string; chapters: number }>; canEdit: boolean }) {
+export function SubjectGrid({ subjects, canEdit, header }: { subjects: Array<{ id: string; name: string; chapters: number }>; canEdit: boolean; header?: ReactNode }) {
   const router = useRouter();
-  return <FolderGrid canEdit={canEdit} icon={BookMarked} noun="Subject" empty="এখনো কোনো subject নেই।" colourful
+  return <FolderGrid canEdit={canEdit} icon={BookMarked} noun="Subject" empty="এখনো কোনো subject নেই।" colourful rows header={header}
     folders={subjects.map((subject) => ({ id: subject.id, title: subject.name, detail: subject.chapters ? `${subject.chapters}টি chapter` : "Chapter নেই", href: `/question-bank/general/${subject.id}` }))}
     onAdd={async (name) => { const { id } = await createBankSubject(name); router.push(`/question-bank/general/${id}`); }}
     onRename={renameBankSubject} onDelete={deleteBankSubject} />;

@@ -26,7 +26,18 @@ export function BankBreadcrumb({ trail }: { trail: Array<{ label: string; href?:
  * lines at most), then what's inside. Staff controls sit top-right. A narrow card (two per row on
  * phones) puts the name under the icon: beside it, the staff controls left the name no width at all.
  */
-export function BankTile({ href, icon: Icon, title, description, detail, tone = "bg-indigo-50 text-indigo-700", surface = "border-zinc-200 bg-white hover:border-zinc-300", actions }: { href: string; icon: LucideIcon; title: string; description?: string | null; detail: string; tone?: string; /** The card's own background and border. */ surface?: string; actions?: ReactNode }) {
+export function BankTile({ href, icon: Icon, title, description, detail, tone = "bg-indigo-50 text-indigo-700", surface = "border-zinc-200 bg-white hover:border-zinc-300", actions, row = false }: { href: string; icon: LucideIcon; title: string; description?: string | null; detail: string; tone?: string; /** The card's own background and border. */ surface?: string; actions?: ReactNode; /** A short full-width row (icon, name, what's inside), one per line on phones. */ row?: boolean }) {
+  if (row) return <div className="relative">
+    <Link href={href} className={`group flex items-center gap-3 rounded-2xl border px-3 py-3 transition hover:shadow-sm ${surface} ${actions ? "pr-20" : "pr-9"}`}>
+      <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${tone}`}><Icon className="size-5" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-base font-semibold leading-snug group-hover:underline group-hover:underline-offset-2">{title}</span>
+        <span className="mt-0.5 block text-xs text-zinc-500">{detail}</span>
+      </span>
+      {actions ? null : <ChevronRight className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />}
+    </Link>
+    {actions ? <div className="absolute right-2 top-1/2 flex -translate-y-1/2 gap-0.5">{actions}</div> : null}
+  </div>;
   return <div className="relative @container">
     <Link href={href} className={`group flex h-full min-h-28 flex-col rounded-2xl border p-4 transition hover:shadow-sm ${surface}`}>
       <span className={`flex flex-col items-start gap-2 @xs:flex-row @xs:gap-3 ${actions ? "@xs:pr-24" : ""}`}>
@@ -48,5 +59,7 @@ export function BankEmpty({ icon: Icon, text }: { icon: LucideIcon; text: string
 }
 
 export const tileGrid = "grid grid-cols-2 gap-3 sm:grid-cols-3";
+/** Full-width rows on phones (subjects): one per line, short enough that most fit on one screen. */
+export const rowTileGrid = "grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3";
 /** Cards with a description need the width: one per row on phones. */
 export const wideTileGrid = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3";
