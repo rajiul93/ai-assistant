@@ -8,8 +8,7 @@ import { quickItemsFrom, type QuickItem } from "@/lib/quick-items";
 import { cn } from "@/lib/utils";
 import { useAssistantStore } from "@/store/assistant";
 
-type Tool = "calculator" | "calendar" | "lcm" | "scratch";
-const OPEN_TOOL = "prep:open-tool";
+import { OPEN_TOOL_EVENT as OPEN_TOOL, openTool, type ToolId as Tool } from "@/components/nav-links";
 
 /** Lets a tool's sheet open when its button in the dock is tapped; returns the cleanup. */
 export function onOpenTool(tool: Tool, open: () => void) {
@@ -101,7 +100,7 @@ export function ToolDock({ quickItems }: { quickItems: string[] }) {
     setOpen(false);
     if (item.id === "assistant") useAssistantStore.getState().setOpen(true);
     else if (item.href) router.push(item.href);
-    else window.dispatchEvent(new CustomEvent(OPEN_TOOL, { detail: item.id }));
+    else openTool(item.id as Tool);
   }
 
   function onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {

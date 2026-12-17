@@ -26,7 +26,7 @@ export default async function QuestionBankPage() {
       <p className="mt-1 text-sm text-zinc-500">বিষয় ধরে পড়া, আর বিগত বছরের প্রশ্ন — যা লাগে, নিজের Preliminary / Short Question-এ পাঠাও।</p>
     </div>
     <div className="grid gap-3 sm:grid-cols-2">
-      <HalfCard href="/question-bank/general" icon={BookOpenText} title="General" text="Subject › Chapter › Article, MCQ, Short Question"
+      <HalfCard href="/question-bank/general" icon={BookOpenText} title="বিষয়ভিত্তিক পড়া" text="Subject › Chapter › Article, MCQ, Short Question"
         detail={`${general.subjects}টি subject · ${general.chapters}টি chapter`} tone="bg-gradient-to-br from-indigo-50 to-violet-100 text-indigo-950 ring-indigo-200" />
       <HalfCard href="/question-bank/previous" icon={History} title="বিগত বছরের প্রশ্ন" text="BCS, প্রাইমারি, ১১–২০ গ্রেড আর অন্যান্য — সাল ধরে"
         detail={`${previous.categories}টি পরীক্ষা · ${previous.sets}টি set`} tone="bg-gradient-to-br from-amber-50 to-orange-100 text-amber-950 ring-amber-200" />

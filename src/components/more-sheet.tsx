@@ -2,13 +2,21 @@
 
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { ACCOUNT_LINKS as ACCOUNT, NAV_GROUPS as GROUPS, groupsFor, toneOf, type NavLink } from "@/components/nav-links";
+import { ACCOUNT_LINKS as ACCOUNT, NAV_GROUPS as GROUPS, TOOL_LINKS, groupsFor, openTool, toneOf, type NavLink } from "@/components/nav-links";
 import { SignOutButton } from "@/components/sign-out-button";
 import { DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 function Tile({ link, active, badge, onClose }: { link: NavLink; active: boolean; badge: number; onClose: () => void }) {
   const Icon = link.icon;
+  const tool = link.tool;
+  // A tool opens its dialog over the page once the sheet has closed.
+  if (tool) return <button type="button" onClick={() => { onClose(); openTool(tool); }} className="group flex w-1/4 min-w-0 flex-col items-center gap-1 rounded-2xl px-1 py-2 transition hover:bg-white/70 active:scale-95">
+    <span className={cn("relative flex size-11 items-center justify-center rounded-2xl bg-linear-to-br text-white shadow-[0_8px_16px_-10px_rgba(15,23,42,0.6)]", toneOf(link.href))}>
+      <Icon className="size-5" strokeWidth={2.1} />
+    </span>
+    <span className="w-full text-center text-[11.5px] font-semibold leading-tight text-slate-700 [overflow-wrap:anywhere]">{link.short}</span>
+  </button>;
   return <Link
     href={link.href}
     onClick={onClose}
@@ -41,7 +49,7 @@ export function MoreSheet({ links, adminLinks, userName, userImage, isActive, ba
   // A page added later shows up under "আরো" until it is given a group.
   const others = links.filter((link) => !grouped.has(link.href) && !skip.has(link.href));
   const sections = [
-    ...groupsFor(links).map((group) => ({ title: group.title, items: [...group.hrefs.map((href) => links.find((link) => link.href === href)).filter((link): link is NavLink => Boolean(link)), ...(group.title === "আরো" ? others : [])] })),
+    ...groupsFor(links).map((group) => ({ title: group.title, items: [...group.hrefs.map((href) => links.find((link) => link.href === href)).filter((link): link is NavLink => Boolean(link)), ...(group.title === "টুলস" ? TOOL_LINKS : []), ...(group.title === "আরো" ? others : [])] })),
     { title: "Admin", items: adminLinks },
   ].filter((section) => section.items.length);
 

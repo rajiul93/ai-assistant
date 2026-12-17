@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, RotateCcw, Trophy, Volume2, X } from "lucide-react";
 import { toast } from "sonner";
 import { canPronounce, pronounce } from "@/lib/pronounce";
@@ -126,7 +126,7 @@ function SpellQuestion({ item, onDone }: { item: SpellItem; onDone: (result: Res
  * goes to "ভুলগুলো" (and right ones leave it), and a set exam's score is saved for the 80% rule.
  */
 export function VocabExam({ plan, onRetry, onClose }: { plan: ExamPlan; onRetry: () => void; onClose: () => void }) {
-  const router = useRouter();
+  const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
   const [results, setResults] = useState<Result[]>([]);
   const [saving, setSaving] = useState(false);
@@ -142,7 +142,8 @@ export function VocabExam({ plan, onRetry, onClose }: { plan: ExamPlan; onRetry:
     setSaving(true);
     try {
       await finishVocabExam({ type: plan.type, revision: plan.revision, results: all.map((result) => { const [kind, entryId] = result.key.split(":"); return { kind, entryId, correct: result.correct }; }) });
-      router.refresh();
+      // Only the set status and missed words change: refresh those, not the whole word lists.
+      void queryClient.invalidateQueries({ queryKey: ["vocab-state"] });
     } catch (error) {
       toast.error(errorMessage(error, "ফল সেভ করা গেল না।"));
     } finally {

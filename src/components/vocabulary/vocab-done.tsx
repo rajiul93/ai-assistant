@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check, Lock, RotateCcw, Shuffle, Trophy, Undo2, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { VocabExam, type ExamPlan } from "@/components/vocabulary/vocab-exam";
@@ -8,7 +9,8 @@ import { canPronounce, pronounce } from "@/lib/pronounce";
 import { playSwipeSound } from "@/lib/swipe-sound";
 import { cn } from "@/lib/utils";
 import { affixCard, BATCH_SIZE, buildExam, EXAM_TYPES, nounCard, PASS_PERCENT, rounds, shuffle, verbCard, type BatchStatus, type ExamType, type MatchItem, type VocabCard, type WordKind } from "@/lib/vocabulary/exam";
-import type { listAffixes, listNouns, listVerbs } from "@/server/actions/vocabulary";
+import { getVocabExtras, type listAffixes, type listNouns, type listVerbs } from "@/server/actions/vocabulary";
+import { useVocabPremium } from "@/components/vocabulary/vocab-premium";
 
 type LearnedRow = { key: string; batch: number; missed: boolean };
 const KIND_LABEL: Record<WordKind, string> = { VERB: "Verb", NOUN: "Noun", AFFIX: "Prefix/Suffix" };
@@ -37,6 +39,10 @@ const FLY_MS = 200;
  */
 function Flashcard({ card, missed, enter, onUnlearn, onNext, onPrev }: { card: VocabCard; missed: boolean; enter: "left" | "right" | null; onUnlearn: () => void; onNext?: () => void; onPrev?: () => void }) {
   const [back, setBack] = useState(false);
+  // The word's sentences come only once its back is shown (paid users), cached per word.
+  const premium = useVocabPremium();
+  const extras = useQuery({ queryKey: ["vocab-extra", card.kind, card.entryId], queryFn: () => getVocabExtras({ kind: card.kind, id: card.entryId }), enabled: premium && back, staleTime: Infinity });
+  const sentences = card.sentences ?? extras.data?.sentences;
   const [dx, setDx] = useState(0);
   const [flying, setFlying] = useState(false);
   // The drag itself (with its latest distance) lives here: state may lag behind the last move.
@@ -97,9 +103,9 @@ function Flashcard({ card, missed, enter, onUnlearn, onNext, onPrev }: { card: V
           </div>)}
         </div>
         {/* Example sentences (paid users), each with its Bangla. */}
-        {card.sentences?.length ? <div className="space-y-1.5 pt-1 text-left">
+        {sentences?.length ? <div className="space-y-1.5 pt-1 text-left">
           <p className="text-[11px] font-bold uppercase tracking-wide text-white/75">উদাহরণ বাক্য</p>
-          {card.sentences.map((sentence, index) => <div key={index} className="rounded-2xl bg-white/15 px-3 py-2 ring-1 ring-white/20">
+          {sentences.map((sentence, index) => <div key={index} className="rounded-2xl bg-white/15 px-3 py-2 ring-1 ring-white/20">
             <p className="text-[14px] font-medium leading-snug"><span className="mr-1.5 rounded-full bg-white/25 px-1.5 text-[10.5px] font-bold">{sentence.form}</span>{sentence.en}</p>
             <p className="mt-0.5 text-[13px] leading-snug text-white/85">{sentence.bn}</p>
           </div>)}

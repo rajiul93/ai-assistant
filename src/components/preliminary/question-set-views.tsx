@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowLeft, BookmarkCheck, Check, CheckCircle2, CircleCheck, ClipboardCheck, Eye, EyeOff, ListChecks, Lock, Pause, Play, RotateCcw, Timer, X, XCircle } from "lucide-react";
@@ -59,11 +60,19 @@ type NoteKind = "solution" | "explanation";
  * a plan the server sends only whether one exists (`has…`), and the button shows a lock and the
  * way to Plans instead.
  */
-export function SolutionNotes({ solution, explanation, hasSolution, hasExplanation }: { solution?: string | null; explanation?: string | null; hasSolution?: boolean; hasExplanation?: boolean }) {
+export function SolutionNotes({ solution, explanation, hasSolution, hasExplanation, load, loadKey }: {
+  solution?: string | null; explanation?: string | null; hasSolution?: boolean; hasExplanation?: boolean;
+  /** Fetches the texts when first opened (the page carried only whether they exist). */
+  load?: () => Promise<{ solution: string | null; explanation: string | null }>;
+  loadKey?: string;
+}) {
   const [open, setOpen] = useState<NoteKind | null>(null);
+  const fetched = useQuery({ queryKey: ["solution-notes", loadKey], queryFn: () => load!(), enabled: Boolean(load) && open !== null, staleTime: Infinity });
+  const solutionText = solution ?? fetched.data?.solution;
+  const explanationText = explanation ?? fetched.data?.explanation;
   const notes = ([
-    { kind: "solution", label: "সমাধান", text: solution, exists: Boolean(solution) || Boolean(hasSolution), tone: "bg-zinc-50 text-zinc-700" },
-    { kind: "explanation", label: "ব্যাখ্যা", text: explanation, exists: Boolean(explanation) || Boolean(hasExplanation), tone: "bg-sky-50 text-sky-950" },
+    { kind: "solution", label: "সমাধান", text: solutionText, exists: Boolean(solution) || Boolean(hasSolution), tone: "bg-zinc-50 text-zinc-700" },
+    { kind: "explanation", label: "ব্যাখ্যা", text: explanationText, exists: Boolean(explanation) || Boolean(hasExplanation), tone: "bg-sky-50 text-sky-950" },
   ] as const).filter((note) => note.exists);
   if (!notes.length) return null;
   const shown = notes.find((note) => note.kind === open);
@@ -71,7 +80,7 @@ export function SolutionNotes({ solution, explanation, hasSolution, hasExplanati
   return <div className="mt-3 space-y-2 text-sm leading-relaxed">
     <div className="flex flex-wrap gap-2">
       {notes.map((note) => {
-        const locked = !note.text;
+        const locked = !note.text && !load;
         const active = open === note.kind;
         return <button key={note.kind} type="button" onClick={() => setOpen(active ? null : note.kind)} aria-expanded={active} className={cn("flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ring-1 transition", active ? "bg-zinc-950 text-white ring-zinc-950" : "text-zinc-700 ring-zinc-200 hover:bg-zinc-50")}>
           {locked ? <Lock className="size-3.5" /> : null}{note.label}
@@ -80,6 +89,7 @@ export function SolutionNotes({ solution, explanation, hasSolution, hasExplanati
     </div>
     {shown ? (shown.text
       ? <div className={cn("rounded-xl px-3 py-2", shown.tone)}><BookText text={shown.text} /></div>
+      : load && fetched.isPending ? <p className="rounded-xl bg-zinc-50 px-3 py-2 text-zinc-500">আনছি…</p>
       : <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-amber-50 px-3 py-2 text-amber-900"><Lock className="size-4 shrink-0" />{shown.label} দেখতে একটা চালু plan লাগবে। <Link href="/billing" className="font-semibold underline underline-offset-2">Plan দেখুন</Link></p>) : null}
   </div>;
 }

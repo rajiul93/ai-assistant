@@ -9,9 +9,10 @@ export const metadata = { title: "বিগত বছরের প্রশ্�
 export default async function BankPreviousPage() {
   await requireUser();
   const { categories, canEdit } = await listBankCategories();
-  return <div className="space-y-4">
-    <BankBreadcrumb trail={[BANK_HOME, { label: PREVIOUS.label }]} />
-    <h1 className="text-2xl font-semibold tracking-tight">বিগত বছরের প্রশ্ন</h1>
-    <CategoryGrid categories={categories} canEdit={canEdit} />
+  // Same compact layout as General (owner, 2026-12-17): no big heading, "+ Category" at the
+  // breadcrumb's right end, one short row per category on phones.
+  return <div>
+    <h1 className="sr-only">বিগত বছরের প্রশ্ন</h1>
+    <CategoryGrid categories={categories} canEdit={canEdit} header={<BankBreadcrumb trail={[BANK_HOME, { label: PREVIOUS.label }]} />} />
   </div>;
 }

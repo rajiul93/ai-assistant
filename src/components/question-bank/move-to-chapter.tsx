@@ -127,7 +127,7 @@ export function MoveToChapter({ source, onClose, onMoved }: { source: MoveSource
                 {target.newIn ? <FolderPlus className="size-4 shrink-0" /> : null}{target.label}
               </button>
             </li>)}
-          </ul> : <p className="py-8 text-center text-sm text-zinc-500">কোনো chapter নেই — General-এ আগে একটা chapter বানাও।</p>}
+          </ul> : <p className="py-8 text-center text-sm text-zinc-500">কোনো chapter নেই — বিষয়ভিত্তিক পড়ায় আগে একটা chapter বানাও।</p>}
       </div> : !checked ? <div className="space-y-3 py-4">
         <p className="flex items-center gap-2 text-sm font-medium"><Loader2 className="size-4 animate-spin text-violet-600" /> {chapter.label}-এর প্রশ্নের সাথে মিলিয়ে দেখছি…</p>
         {progress ? <>

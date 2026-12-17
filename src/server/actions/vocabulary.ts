@@ -1,6 +1,6 @@
 "use server";
 
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
@@ -29,15 +29,35 @@ async function requireEditor() {
 }
 
 /**
- * A word's Bangla explanation and its example sentences are for paid users (and staff) only:
- * others get only whether they exist, so the text never reaches their page (owner, 2026-10-15,
- * sentences 2026-10-18).
+ * A word's Bangla explanation and its example sentences are for paid users (and staff) only
+ * (owner, 2026-10-15, sentences 2026-10-18). The lists carry only whether each exists; the text
+ * comes one word at a time from `getVocabExtras` when the user opens it (2026-12-16: the lists
+ * used to carry every word's sentences — ~3 MB on each Vocabulary visit and after each tick).
  */
-function gateExplanation<T extends { explanation: string | null; sentences: Prisma.JsonValue }>(rows: T[], premium: boolean) {
-  return rows.map(({ sentences: stored, ...row }) => {
-    const sentences = readSentences(stored);
-    return { ...row, explanation: premium ? row.explanation : null, hasExplanation: Boolean(row.explanation), sentences: premium ? sentences : null, hasSentences: Boolean(sentences) };
-  });
+type ExtraKind = "VERB" | "NOUN" | "AFFIX";
+const EXTRA_TABLE = { VERB: Prisma.raw('"VerbEntry"'), NOUN: Prisma.raw('"NounEntry"'), AFFIX: Prisma.raw('"AffixEntry"') } as const;
+
+/** Per word: has an explanation / has sentences, worked out in the database (the text stays there). */
+async function extraFlags(kind: ExtraKind) {
+  const rows = await prisma.$queryRaw<Array<{ id: string; e: boolean; s: boolean }>>`
+    SELECT id, (explanation IS NOT NULL AND explanation <> '') AS e,
+           CASE WHEN jsonb_typeof(sentences::jsonb) = 'array' THEN jsonb_array_length(sentences::jsonb) > 0 ELSE false END AS s
+    FROM ${EXTRA_TABLE[kind]}`;
+  return new Map(rows.map((row) => [row.id, { hasExplanation: row.e, hasSentences: Boolean(row.s) }]));
+}
+
+function withFlags<T extends { id: string }>(rows: T[], flags: Map<string, { hasExplanation: boolean; hasSentences: boolean }>) {
+  return rows.map((row) => ({ ...row, ...(flags.get(row.id) ?? { hasExplanation: false, hasSentences: false }) }));
+}
+
+/** One word's explanation and sentences, for a paid user (or staff); others get nulls. */
+export async function getVocabExtras(input: unknown) {
+  const user = await requireUser();
+  const { kind, id } = z.object({ kind: z.enum(["VERB", "NOUN", "AFFIX"]), id: z.string().min(1).max(64) }).parse(input);
+  if (!(await hasPremium(user))) return { explanation: null, sentences: null };
+  const where = { where: { id }, select: { explanation: true, sentences: true } } as const;
+  const row = kind === "VERB" ? await prisma.verbEntry.findUnique(where) : kind === "NOUN" ? await prisma.nounEntry.findUnique(where) : await prisma.affixEntry.findUnique(where);
+  return { explanation: row?.explanation || null, sentences: readSentences(row?.sentences) };
 }
 
 const alreadyThere = (word: string) => new Error(`“${word}” আগেই table-এ আছে।`);
@@ -57,12 +77,12 @@ async function verbExists(present: string, exceptId?: string) {
 }
 
 export async function listVerbs() {
-  const user = await requireUser();
-  const [rows, premium] = await Promise.all([prisma.verbEntry.findMany({
+  await requireUser();
+  const [rows, flags] = await Promise.all([prisma.verbEntry.findMany({
     orderBy: { present: "asc" },
-    select: { id: true, present: true, past: true, pastParticiple: true, meaning: true, explanation: true, sentences: true, userId: true },
-  }), hasPremium(user)]);
-  return gateExplanation(rows, premium);
+    select: { id: true, present: true, past: true, pastParticiple: true, meaning: true, userId: true },
+  }), extraFlags("VERB")]);
+  return withFlags(rows, flags);
 }
 
 export async function createVerb(input: unknown) {
@@ -103,12 +123,12 @@ async function affixExists(kind: "PREFIX" | "SUFFIX", affix: string, exceptId?: 
 }
 
 export async function listAffixes() {
-  const user = await requireUser();
-  const [rows, premium] = await Promise.all([prisma.affixEntry.findMany({
+  await requireUser();
+  const [rows, flags] = await Promise.all([prisma.affixEntry.findMany({
     orderBy: [{ kind: "asc" }, { affix: "asc" }],
-    select: { id: true, kind: true, affix: true, meaning: true, example: true, explanation: true, sentences: true, userId: true },
-  }), hasPremium(user)]);
-  return gateExplanation(rows, premium);
+    select: { id: true, kind: true, affix: true, meaning: true, example: true, userId: true },
+  }), extraFlags("AFFIX")]);
+  return withFlags(rows, flags);
 }
 
 export async function createAffix(input: unknown) {
@@ -149,12 +169,12 @@ async function nounExists(noun: { singular: string; plural: string }, exceptId?:
 }
 
 export async function listNouns() {
-  const user = await requireUser();
-  const [rows, premium] = await Promise.all([
-    prisma.nounEntry.findMany({ orderBy: { singular: "asc" }, select: { id: true, singular: true, plural: true, meaning: true, person: true, explanation: true, sentences: true, userId: true } }),
-    hasPremium(user),
+  await requireUser();
+  const [rows, flags] = await Promise.all([
+    prisma.nounEntry.findMany({ orderBy: { singular: "asc" }, select: { id: true, singular: true, plural: true, meaning: true, person: true, userId: true } }),
+    extraFlags("NOUN"),
   ]);
-  return gateExplanation(rows, premium);
+  return withFlags(rows, flags);
 }
 
 export async function createNoun(input: unknown) {

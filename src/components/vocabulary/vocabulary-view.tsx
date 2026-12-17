@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { BookOpenText, Check, ChevronDown, Eye, EyeOff, Loader2, Lock, MessageSquareQuote, Pencil, Plus, Search, Sparkles, Trash2, Volume2, X } from "lucide-react";
@@ -11,8 +12,9 @@ import { bareAffix } from "@/lib/vocabulary/affixes";
 import { banglaVerbForms } from "@/lib/vocabulary/bangla-verb";
 import { banglaPlural, nounKey, pluralRule } from "@/lib/vocabulary/nouns";
 import type { Sentence } from "@/lib/vocabulary/sentences";
-import { createAffix, createNoun, createVerb, deleteAffix, deleteNoun, deleteVerb, setLearned, updateAffix, updateNoun, updateVerb, type getVocabState, type listAffixes, type listNouns, type listVerbs } from "@/server/actions/vocabulary";
+import { createAffix, createNoun, createVerb, deleteAffix, deleteNoun, deleteVerb, getVocabExtras, getVocabState, setLearned, updateAffix, updateNoun, updateVerb, type listAffixes, type listNouns, type listVerbs } from "@/server/actions/vocabulary";
 import { VocabDone } from "@/components/vocabulary/vocab-done";
+import { VocabPremium, useVocabPremium } from "@/components/vocabulary/vocab-premium";
 import { BATCH_SIZE, PASS_PERCENT } from "@/lib/vocabulary/exam";
 import { errorMessage } from "@/lib/user-error";
 
@@ -21,6 +23,7 @@ type Affix = Awaited<ReturnType<typeof listAffixes>>[number];
 type AffixKind = Affix["kind"];
 type Noun = Awaited<ReturnType<typeof listNouns>>[number];
 type LearnKind = "VERB" | "NOUN" | "AFFIX" | "PERSON";
+export const VOCAB_STATE_KEY = ["vocab-state"] as const;
 type ExplainKind = "VERB" | "NOUN" | "AFFIX";
 
 const tabs = [
@@ -147,18 +150,21 @@ function SentenceList({ sentences }: { sentences: Sentence[] }) {
 }
 
 /**
- * The word explained in Bangla and six example sentences: each closed until tapped. Paid users (and
- * staff) read them; others see a lock that leads to Plans (the text never reached their page).
- * Staff can write either with AI.
+ * The word explained in Bangla and six example sentences: each closed until tapped, and fetched
+ * only then, one word at a time (`getVocabExtras`; the lists carry only whether they exist).
+ * Paid users (and staff) read them; others see a lock that leads to Plans. Staff can write either
+ * with AI.
  */
-function Explain({ kind, id, explanation, hasExplanation, sentences: initialSentences, hasSentences, canEdit }: { kind: ExplainKind; id: string; explanation: string | null; hasExplanation: boolean; sentences: Sentence[] | null; hasSentences: boolean; canEdit: boolean }) {
-  const router = useRouter();
+function Explain({ kind, id, hasExplanation, hasSentences, canEdit }: { kind: ExplainKind; id: string; hasExplanation: boolean; hasSentences: boolean; canEdit: boolean }) {
+  const premium = useVocabPremium();
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState<"explanation" | "sentences" | null>(null);
-  const [text, setText] = useState(explanation);
-  const [sentences, setSentences] = useState(initialSentences);
+  const [written, setWritten] = useState({ explanation: false, sentences: false });
   const [busy, setBusy] = useState<"explanation" | "sentences" | null>(null);
-  const lockedText = hasExplanation && text === null;
-  const lockedSentences = hasSentences && sentences === null;
+  const key = ["vocab-extra", kind, id] as const;
+  const extras = useQuery({ queryKey: key, queryFn: () => getVocabExtras({ kind, id }), enabled: premium && open !== null, staleTime: Infinity });
+  const showText = hasExplanation || written.explanation;
+  const showSentences = hasSentences || written.sentences;
 
   async function write(what: "explanation" | "sentences") {
     setBusy(what);
@@ -166,11 +172,15 @@ function Explain({ kind, id, explanation, hasExplanation, sentences: initialSent
       const response = await fetch(what === "explanation" ? "/api/vocabulary/explain" : "/api/vocabulary/sentences", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, id }) });
       const payload = (await response.json().catch(() => ({}))) as { explanation?: string; sentences?: Sentence[]; error?: string };
       if (!response.ok || !(what === "explanation" ? payload.explanation : payload.sentences)) { toast.error(payload.error ?? "AI লিখতে পারল না।"); return; }
-      if (what === "explanation") setText(payload.explanation ?? null);
-      else setSentences(payload.sentences ?? null);
+      // The new text goes straight into this word's cache; no page refresh (that reloaded every list).
+      queryClient.setQueryData(key, (current: Awaited<ReturnType<typeof getVocabExtras>> | undefined) => ({
+        explanation: what === "explanation" ? payload.explanation ?? null : current?.explanation ?? null,
+        sentences: what === "sentences" ? payload.sentences ?? null : current?.sentences ?? null,
+      }));
+      if (!extras.data) void queryClient.invalidateQueries({ queryKey: key });
+      setWritten((current) => ({ ...current, [what]: true }));
       setOpen(what);
       toast.success(what === "explanation" ? "ব্যাখ্যা লেখা হলো — সবাই (paid) দেখতে পাবে" : "৬টা বাক্য লেখা হলো — সবাই (paid) দেখতে পাবে");
-      router.refresh();
     } finally {
       setBusy(null);
     }
@@ -180,21 +190,25 @@ function Explain({ kind, id, explanation, hasExplanation, sentences: initialSent
   const pill = (active: boolean) => cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold transition", active ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700 hover:bg-violet-100");
   const aiPill = "inline-flex h-8 items-center gap-1.5 rounded-full bg-linear-to-r from-violet-500 to-fuchsia-500 px-3 text-[12.5px] font-semibold text-white shadow-[0_6px_14px_-8px_rgba(139,92,246,0.9)] disabled:opacity-60";
   const lock = (label: string) => <Link href="/billing" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-amber-50 px-3 text-[12.5px] font-semibold text-amber-800 ring-1 ring-amber-200"><Lock className="size-3.5" /> {label} · Plan নিলে দেখবে</Link>;
+  const loading = <p className="mt-2 flex items-center gap-2 text-[13px] text-slate-500"><Loader2 className="size-4 animate-spin" /> আনছি…</p>;
+  const text = extras.data?.explanation;
+  const sentences = extras.data?.sentences;
 
-  if (!hasExplanation && !text && !hasSentences && !sentences && !canEdit) return null;
+  if (!showText && !showSentences && !canEdit) return null;
   return <div className="mt-2.5">
     <div className="flex flex-wrap items-center gap-1.5">
-      {lockedText ? lock("বাংলায় ব্যাখ্যা") : text ? <button type="button" onClick={() => toggle("explanation")} aria-expanded={open === "explanation"} className={pill(open === "explanation")}>
+      {showText ? premium ? <button type="button" onClick={() => toggle("explanation")} aria-expanded={open === "explanation"} className={pill(open === "explanation")}>
         <BookOpenText className="size-3.5" /> বাংলায় ব্যাখ্যা <ChevronDown className={cn("size-3.5 transition-transform", open === "explanation" && "rotate-180")} />
-      </button> : null}
-      {lockedSentences ? lock("উদাহরণ বাক্য") : sentences ? <button type="button" onClick={() => toggle("sentences")} aria-expanded={open === "sentences"} className={pill(open === "sentences")}>
-        <MessageSquareQuote className="size-3.5" /> উদাহরণ বাক্য {sentences.length} <ChevronDown className={cn("size-3.5 transition-transform", open === "sentences" && "rotate-180")} />
-      </button> : null}
+      </button> : lock("বাংলায় ব্যাখ্যা") : null}
+      {showSentences ? premium ? <button type="button" onClick={() => toggle("sentences")} aria-expanded={open === "sentences"} className={pill(open === "sentences")}>
+        <MessageSquareQuote className="size-3.5" /> উদাহরণ বাক্য <ChevronDown className={cn("size-3.5 transition-transform", open === "sentences" && "rotate-180")} />
+      </button> : lock("উদাহরণ বাক্য") : null}
       {canEdit ? <>
-        <button type="button" onClick={() => void write("explanation")} disabled={Boolean(busy)} className={aiPill}>{busy === "explanation" ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />} {text || hasExplanation ? "ব্যাখ্যা আবার লেখো" : "AI দিয়ে বোঝাও"}</button>
-        <button type="button" onClick={() => void write("sentences")} disabled={Boolean(busy)} className={aiPill}>{busy === "sentences" ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />} {sentences || hasSentences ? "বাক্য আবার লেখো" : "AI দিয়ে বাক্য লেখো"}</button>
+        <button type="button" onClick={() => void write("explanation")} disabled={Boolean(busy)} className={aiPill}>{busy === "explanation" ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />} {showText ? "ব্যাখ্যা আবার লেখো" : "AI দিয়ে বোঝাও"}</button>
+        <button type="button" onClick={() => void write("sentences")} disabled={Boolean(busy)} className={aiPill}>{busy === "sentences" ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />} {showSentences ? "বাক্য আবার লেখো" : "AI দিয়ে বাক্য লেখো"}</button>
       </> : null}
     </div>
+    {open && extras.isPending ? loading : null}
     {open === "explanation" && text ? <div className="mt-2 whitespace-pre-line rounded-2xl bg-violet-50/70 px-3.5 py-3 text-[14.5px] leading-relaxed text-slate-800 ring-1 ring-violet-100">{text}</div> : null}
     {open === "sentences" && sentences ? <SentenceList sentences={sentences} /> : null}
   </div>;
@@ -349,7 +363,7 @@ function VerbTable({ verbs, canEdit, learned, onDone }: { verbs: Verb[]; canEdit
             <FormTile label="Past" english={verb.past} bangla={verb.bangla.past} hideEnglish={hidden.past} hideBangla={hidden.bangla} tone="bg-sky-50 text-sky-800" />
             <FormTile label="Past participle" english={verb.pastParticiple} bangla={verb.bangla.pastParticiple} hideEnglish={hidden.pastParticiple} hideBangla={hidden.bangla} tone="bg-violet-50 text-violet-800" />
           </div>
-          <Explain kind="VERB" id={verb.id} explanation={verb.explanation} hasExplanation={verb.hasExplanation} sentences={verb.sentences} hasSentences={verb.hasSentences} canEdit={canEdit} />
+          <Explain kind="VERB" id={verb.id} hasExplanation={verb.hasExplanation} hasSentences={verb.hasSentences} canEdit={canEdit} />
         </li>)}
     </ul>
     {!shown.length ? <p className="rounded-3xl bg-white px-4 py-10 text-center text-sm text-slate-500">{!rows.length ? "এখনো কোনো verb নেই।" : done === rows.length ? "সব verb শেখা হয়ে গেছে — Done-এ দেখো।" : "কিছু মিলল না।"}</p> : null}
@@ -580,7 +594,7 @@ function NounTable({ nouns, canEdit, learned, onDone }: { nouns: Noun[]; canEdit
               ? <div className="rounded-2xl bg-slate-50 px-3 py-2 text-sm text-slate-400">Plural হয় না</div>
               : <FormTile label="Plural" english={row.plural} bangla={row.singular === "-" ? row.meaning : banglaPlural(row.meaning, row.person)} hideEnglish={hidden.plural} hideBangla={hidden.bangla} tone="bg-emerald-50 text-emerald-800" />}
           </div>
-          <Explain kind="NOUN" id={row.id} explanation={row.explanation} hasExplanation={row.hasExplanation} sentences={row.sentences} hasSentences={row.hasSentences} canEdit={canEdit} />
+          <Explain kind="NOUN" id={row.id} hasExplanation={row.hasExplanation} hasSentences={row.hasSentences} canEdit={canEdit} />
         </li>)}
     </ul>
     {!shown.length ? <p className="rounded-3xl bg-white px-4 py-10 text-center text-sm text-slate-500">{!rows.length ? "এখনো কোনো noun নেই।" : done === rows.length ? "সব noun শেখা হয়ে গেছে — Done-এ দেখো।" : "কিছু মিলল না।"}</p> : null}
@@ -688,7 +702,7 @@ function AffixTable({ affixes, canEdit, learned, onDone }: { affixes: Affix[]; c
             <p className="min-w-0 flex-1 text-[14px] text-amber-950 [overflow-wrap:anywhere]">{entry.example}</p>
             <Speak text={exampleWord(entry.example)} className="size-7" />
           </div> : null}
-          <Explain kind="AFFIX" id={entry.id} explanation={entry.explanation} hasExplanation={entry.hasExplanation} sentences={entry.sentences} hasSentences={entry.hasSentences} canEdit={canEdit} />
+          <Explain kind="AFFIX" id={entry.id} hasExplanation={entry.hasExplanation} hasSentences={entry.hasSentences} canEdit={canEdit} />
         </li>)}
     </ul>
     {!shown.length ? <p className="rounded-3xl bg-white px-4 py-10 text-center text-sm text-slate-500">{rows.length ? "কিছু মিলল না।" : "এখনো কিছু নেই।"}</p> : null}
@@ -743,7 +757,11 @@ function BulkSentences({ missing }: { missing: Array<{ kind: ExplainKind; id: st
  * The tables are shared (admins add to them); each user ticks off what they have learned. Every
  * word can be heard (🔊, free); its Bangla explanation is for paid users.
  */
-export function VocabularyView({ verbs, affixes, nouns, state, canEdit }: { verbs: Verb[]; affixes: Affix[]; nouns: Noun[]; state: Awaited<ReturnType<typeof getVocabState>>; canEdit: boolean }) {
+export function VocabularyView({ verbs, affixes, nouns, state: initialState, canEdit, premium }: { verbs: Verb[]; affixes: Affix[]; nouns: Noun[]; state: Awaited<ReturnType<typeof getVocabState>>; canEdit: boolean; premium: boolean }) {
+  // The user's ticks and set status, refreshed on their own after a tick or an exam (VOCAB_STATE_KEY):
+  // a page refresh used to reload all ~2,000 words each time (2026-12-16).
+  const queryClient = useQueryClient();
+  const state = useQuery({ queryKey: VOCAB_STATE_KEY, queryFn: () => getVocabState(), initialData: initialState, staleTime: Infinity }).data;
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -772,7 +790,7 @@ export function VocabularyView({ verbs, affixes, nouns, state, canEdit }: { verb
       flip(next);
       setLearned({ kind, entryId: id, learned: next })
         .then(() => {
-          router.refresh();
+          void queryClient.invalidateQueries({ queryKey: VOCAB_STATE_KEY });
           if (next && kind !== "PERSON") toast.success(`“${label ?? "শব্দটা"}” Done-এ গেল`, { action: { label: "ফেরাও", onClick: () => learned.toggle(kind, id, label) } });
           else if (kind !== "PERSON") toast.success(`“${label ?? "শব্দটা"}” আবার তালিকায় ফিরে গেল`);
         })
@@ -791,7 +809,7 @@ export function VocabularyView({ verbs, affixes, nouns, state, canEdit }: { verb
   const allDone = wordsDone + doneOf("PERSON");
   const allTotal = totals.verbs[1] + totals.persons[1] + totals.nouns[1] + totals.affixes[1];
 
-  return <div className="space-y-3">
+  return <VocabPremium value={premium}><div className="space-y-3">
     {/* The home page's blue: the overall progress, then the four lists. */}
     <section className="rounded-3xl bg-linear-to-br from-[#3f6ef3] via-[#5a87f8] to-[#8fa6fb] p-4 text-white shadow-[0_14px_32px_-18px_rgba(37,99,235,0.7)]">
       <div className="flex items-start justify-between gap-3">
@@ -825,5 +843,5 @@ export function VocabularyView({ verbs, affixes, nouns, state, canEdit }: { verb
       : active === "nouns" ? <NounTable nouns={nouns} canEdit={canEdit} learned={learned} onDone={() => openTab("done")} />
       : active === "affixes" ? <AffixTable affixes={affixes} canEdit={canEdit} learned={learned} onDone={() => openTab("done")} />
       : <VocabDone verbs={verbs} nouns={nouns} affixes={affixes} learned={state.learned.filter((row) => learnedSet.has(row.key))} status={state.status} onUnlearn={(kind, id, label) => learned.toggle(kind, id, label)} />}
-  </div>;
+  </div></VocabPremium>;
 }

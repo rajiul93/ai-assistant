@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, CalendarCheck2, CheckCircle2, Pause, Play } from "lucide-react";
+import { ArrowRight, CalendarCheck2, CheckCircle2, ExternalLink, Pause, Play } from "lucide-react";
 import { toast } from "sonner";
 import { APP_TIMEZONE, dayjs, formatClock, formatHoursMinutes } from "@/lib/dayjs";
 import { useLiveTimerSeconds, useTimerHydrated } from "@/lib/use-timer";
@@ -11,6 +11,7 @@ import { startTodayPlan } from "@/server/actions/plan";
 import { useTimerStore } from "@/store/timer";
 import { useTimerStartStore } from "@/store/timer-start";
 import { errorMessage } from "@/lib/user-error";
+import type { ContentLink } from "@/server/site-content";
 
 export type FirstTask = { title: string; subjectId: string; topicId: string; subjectName: string } | null;
 
@@ -58,7 +59,10 @@ export function TodayPlanStarter({
   taskCount,
   revisionCount,
   dailyTargetMinutes,
+  link,
 }: {
+  /** Staff's link (Admin → Content management), opened in a new tab; null shows nothing. */
+  link?: ContentLink | null;
   startedAt: string | null;
   firstTask: FirstTask;
   taskCount: number;
@@ -80,7 +84,10 @@ export function TodayPlanStarter({
       <span className="whitespace-nowrap">{taskCount} tasks · {revisionCount} revision</span><br />{formatHoursMinutes(dailyTargetMinutes)} target
       {startedAt ? <><br /><span className="font-medium text-emerald-800">শুরু {dayjs(startedAt).tz(APP_TIMEZONE).format("h:mm A")}</span></> : null}
     </p>
-    <div className="mt-auto pt-3">
+    <div className="mt-auto space-y-2 pt-3">
+      {link ? <a href={link.url} target="_blank" rel="noopener noreferrer" className="flex h-[clamp(34px,9.6vw,46px)] w-full items-center justify-center gap-[clamp(4px,1.2vw,8px)] rounded-[clamp(12px,3.4vw,18px)] bg-white px-2 text-[clamp(11.5px,3.4vw,15px)] font-semibold text-emerald-800 ring-1 ring-emerald-200 transition hover:bg-emerald-50 active:scale-95">
+        <ExternalLink className="size-4 shrink-0" /><span className="truncate">{link.label}</span>
+      </a> : null}
       {!startedAt
         ? <button type="button" onClick={start} disabled={starting} className="flex h-[clamp(38px,11vw,52px)] w-full items-center justify-center gap-[clamp(5px,1.5vw,10px)] whitespace-nowrap rounded-[clamp(12px,3.4vw,18px)] bg-slate-950 text-[clamp(12.5px,3.7vw,17px)] font-semibold text-white transition hover:bg-slate-800 active:scale-95 disabled:opacity-60">
           <Play className="size-4 fill-current" /> {starting ? "Starting…" : "Start Plan"}

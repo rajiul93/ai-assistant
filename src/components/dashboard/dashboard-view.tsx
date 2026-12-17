@@ -1,6 +1,10 @@
 import Link from "next/link";
 import {
   BookOpen,
+  Calculator,
+  CalendarDays,
+  Divide,
+  PencilLine,
   BookOpenText,
   BriefcaseBusiness,
   CalendarCheck,
@@ -29,6 +33,8 @@ import { DailyChallengeCard } from "@/components/dashboard/daily-challenge-card"
 import { DeadlineCountdown } from "@/components/dashboard/deadline-countdown";
 import { HeroIllustration } from "@/components/dashboard/hero-illustration";
 import { IntentLink } from "@/components/intent-link";
+import { ToolTileButton } from "@/components/dashboard/tool-tile-button";
+import type { ToolId } from "@/components/nav-links";
 import { HeroPlanButton, TodayPlanStarter, type FirstTask } from "@/components/dashboard/today-plan-starter";
 import { MathText } from "@/components/math-text";
 import { PageFinder } from "@/components/page-finder";
@@ -38,8 +44,9 @@ import { lastRevisedLabel, needsRevision } from "@/lib/revisions";
 import { cn } from "@/lib/utils";
 import type { Track } from "@/lib/tracks";
 import type { TaskWithRelations } from "@/server/queries";
+import type { ContentLink } from "@/server/site-content";
 
-type Tile = { href: string; label: string; icon: LucideIcon; tone: string; isNew?: boolean };
+type Tile = { href: string; label: string; icon: LucideIcon; tone: string; isNew?: boolean; /** Opens this tool's dialog instead of a page. */ tool?: ToolId };
 
 /**
  * The home page's shortcuts, in the design's pastel tiles, five to a row on a phone. Grouped like
@@ -49,8 +56,9 @@ type Tile = { href: string; label: string; icon: LucideIcon; tone: string; isNew
 const confusionTile: Tile = { href: "/confusions", label: "কনফিউশন", icon: CircleHelp, tone: "bg-emerald-50 text-emerald-600" };
 const TRACK_TILES: Record<Track, { title: string; tiles: Tile[] }> = {
   JOB: { title: "চাকরির পড়াশোনা", tiles: [
-    { href: "/question-bank/general", label: "জেনারেল", icon: BookOpenText, tone: "bg-blue-50 text-blue-600" },
+    { href: "/question-bank/general", label: "বিষয়ভিত্তিক", icon: BookOpenText, tone: "bg-blue-50 text-blue-600" },
     { href: "/question-bank/previous", label: "বিগত প্রশ্ন", icon: History, tone: "bg-amber-50 text-amber-600" },
+    { href: "/model-tests", label: "মডেল টেস্ট", icon: Timer, tone: "bg-indigo-50 text-indigo-600", isNew: true },
     { href: "/jobs", label: "চাকরি", icon: BriefcaseBusiness, tone: "bg-pink-50 text-pink-500" },
     confusionTile,
   ] },
@@ -74,6 +82,11 @@ const toolTiles: Tile[] = [
   { href: "/videos", label: "ভিডিও", icon: MonitorPlay, tone: "bg-red-50 text-red-500" },
   { href: "/vocabulary", label: "Vocabulary", icon: Languages, tone: "bg-teal-50 text-teal-600" },
   { href: "/typing", label: "Typing Lab", icon: Keyboard, tone: "bg-amber-50 text-amber-600" },
+  // The quick tools open as a dialog, as from the floating dock (owner, 2026-12-17).
+  { href: "#tool-calendar", label: "ক্যালেন্ডার", icon: CalendarDays, tone: "bg-emerald-50 text-emerald-600", tool: "calendar" },
+  { href: "#tool-calculator", label: "ক্যালকুলেটর", icon: Calculator, tone: "bg-blue-50 text-blue-600", tool: "calculator" },
+  { href: "#tool-lcm", label: "লসাগু/গসাগু", icon: Divide, tone: "bg-orange-50 text-orange-500", tool: "lcm" },
+  { href: "#tool-scratch", label: "রাফ খাতা", icon: PencilLine, tone: "bg-pink-50 text-pink-500", tool: "scratch" },
   { href: "/messages", label: "মেসেজ", icon: MessageCircle, tone: "bg-cyan-50 text-cyan-600" },
   { href: "/billing", label: "প্রিমিয়াম", icon: Crown, tone: "bg-yellow-50 text-yellow-600" },
   { href: "/profile", label: "প্রোফাইল", icon: UserRound, tone: "bg-fuchsia-50 text-fuchsia-600" },
@@ -97,13 +110,17 @@ function TileGroup({ title, tiles, action }: { title: string; tiles: Tile[]; act
     <nav aria-label={title} className="grid grid-cols-5 gap-x-1 gap-y-4 sm:gap-[clamp(10px,2vw,16px)]">
       {tiles.map((item) => {
         const Icon = item.icon;
-        return <IntentLink key={item.href} href={item.href} className="group flex flex-col items-center gap-1.5 text-center transition active:scale-95 sm:rounded-3xl sm:bg-white sm:px-1 sm:py-5 sm:shadow-[0_6px_24px_-12px_rgba(15,23,42,0.15)] sm:hover:-translate-y-0.5">
+        const tileClass = "group flex min-w-0 flex-col items-center gap-1.5 text-center transition active:scale-95 sm:rounded-3xl sm:bg-white sm:px-1 sm:py-5 sm:shadow-[0_6px_24px_-12px_rgba(15,23,42,0.15)] sm:hover:-translate-y-0.5";
+        const body = <>
           <span className={cn("relative flex size-[clamp(48px,13.6vw,64px)] items-center justify-center rounded-[clamp(15px,4.2vw,20px)] ring-1 ring-white shadow-[0_6px_16px_-10px_rgba(15,23,42,0.35)] sm:shadow-none", item.tone)}>
             <Icon className="size-[clamp(23px,6.4vw,30px)]" strokeWidth={2} />
             {item.isNew ? <span className="absolute -right-1.5 -top-1.5 rounded-full bg-rose-500 px-1.5 text-[9.5px] font-bold leading-4 text-white ring-2 ring-[#f3f3ef] sm:ring-white">নতুন</span> : null}
           </span>
           <span className="w-full truncate px-0.5 text-[clamp(11px,3vw,15px)] font-medium leading-tight text-slate-700">{item.label}</span>
-        </IntentLink>;
+        </>;
+        return item.tool
+          ? <ToolTileButton key={item.href} tool={item.tool} className={tileClass}>{body}</ToolTileButton>
+          : <IntentLink key={item.href} href={item.href} className={tileClass}>{body}</IntentLink>;
       })}
     </nav>
   </section>;
@@ -129,7 +146,10 @@ export function DashboardView({
   firstTask,
   firstName,
   tracks,
+  planLink,
 }: {
+  /** Staff's link button on the Today's Plan card (Admin → Content management), or null. */
+  planLink: ContentLink | null;
   dateOfBirth: Date | null;
   ageLimitYears: number;
   preparationDeadline: Date | null;
@@ -194,6 +214,7 @@ export function DashboardView({
           taskCount={openTasks.length}
           revisionCount={revisionCount}
           dailyTargetMinutes={dailyTargetMinutes}
+          link={planLink}
         />
       </div>
 

@@ -1380,3 +1380,13 @@ model BankQuestionTake {
   @@id([userId, bankQuestionId])
   @@index([bankQuestionId])
 }
+
+/// Content staff set for everyone from Admin → Content management (owner, 2026-12-17), one row per
+/// spot by `key` — e.g. "dashboard_plan_link": the link button on Home's Today's Plan card.
+model SiteContent {
+  key       String   @id
+  label     String   @default("")
+  url       String   @default("")
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}

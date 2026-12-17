@@ -1,4 +1,8 @@
 import {
+  Calculator,
+  CalendarDays,
+  Divide,
+  PencilLine,
   Contact,
   BookOpen,
   BookOpenText,
@@ -16,6 +20,7 @@ import {
   Keyboard,
   Languages,
   LayoutDashboard,
+  LayoutTemplate,
   Library,
   LibraryBig,
   ListTodo,
@@ -34,8 +39,11 @@ import {
 import type { StaffPermission } from "@/lib/staff";
 import type { Track } from "@/lib/tracks";
 
-/** Every signed-in page, for the sidebar, the phone "More" sheet and the page search. */
-export type NavLink = { href: string; label: string; short: string; icon: LucideIcon };
+/** The quick tools that open as a dialog over any page (calendar-sheet.tsx and friends). */
+export type ToolId = "calculator" | "calendar" | "lcm" | "scratch";
+
+/** Every signed-in page, for the sidebar, the phone "More" sheet and the page search. A `tool` entry is no page: it opens that tool's dialog. */
+export type NavLink = { href: string; label: string; short: string; icon: LucideIcon; tool?: ToolId };
 
 export const links: NavLink[] = [
   { href: "/dashboard", label: "Home", short: "Home", icon: LayoutDashboard },
@@ -48,8 +56,9 @@ export const links: NavLink[] = [
   { href: "/short-questions", label: "Short Question", short: "Short Q", icon: MessageSquareText },
   // The job bank's two halves are menu items of their own (owner, 2026-12-16); /question-bank
   // itself stays as the page that links both.
-  { href: "/question-bank/general", label: "জেনারেল", short: "জেনারেল", icon: Library },
+  { href: "/question-bank/general", label: "বিষয়ভিত্তিক পড়া", short: "বিষয়ভিত্তিক", icon: Library },
   { href: "/question-bank/previous", label: "বিগত সালের প্রশ্ন", short: "বিগত প্রশ্ন", icon: History },
+  { href: "/model-tests", label: "মডেল টেস্ট", short: "মডেল টেস্ট", icon: Timer },
   { href: "/confusions", label: "Confusion", short: "Confusion", icon: CircleHelp },
   { href: "/videos", label: "ভিডিও", short: "ভিডিও", icon: MonitorPlay },
   { href: "/vocabulary", label: "Vocabulary", short: "Vocabulary", icon: Languages },
@@ -67,10 +76,26 @@ export const links: NavLink[] = [
   { href: "/settings", label: "সেটিংস", short: "সেটিংস", icon: Settings },
 ];
 
+/**
+ * The four quick tools in the "টুলস" group too (owner, 2026-12-17), not only on the floating dock.
+ * They open their dialog in place; `href` is only a key (for colours and React keys).
+ */
+export const TOOL_LINKS: NavLink[] = [
+  { href: "#tool-calendar", label: "ক্যালেন্ডার", short: "ক্যালেন্ডার", icon: CalendarDays, tool: "calendar" },
+  { href: "#tool-calculator", label: "ক্যালকুলেটর", short: "ক্যালকুলেটর", icon: Calculator, tool: "calculator" },
+  { href: "#tool-lcm", label: "লসাগু / গসাগু", short: "লসাগু/গসাগু", icon: Divide, tool: "lcm" },
+  { href: "#tool-scratch", label: "রাফ খাতা", short: "রাফ খাতা", icon: PencilLine, tool: "scratch" },
+];
+
+/** Opens a quick tool's dialog (each sheet listens through `onOpenTool` in tool-dock.tsx). */
+export const OPEN_TOOL_EVENT = "prep:open-tool";
+export const openTool = (tool: ToolId) => window.dispatchEvent(new CustomEvent(OPEN_TOOL_EVENT, { detail: tool }));
+
 /** Pages that belong to one study track (src/lib/tracks.ts); every other page is shared. */
 const TRACK_OF: Record<string, Track> = {
   "/question-bank/general": "JOB",
   "/question-bank/previous": "JOB",
+  "/model-tests": "JOB",
   "/jobs": "JOB",
   "/admission/subjects": "ADMISSION",
   "/admission/past-questions": "ADMISSION",
@@ -86,6 +111,7 @@ export const staffLink: NavLink = { href: "/admin/staff", label: "Staff", short:
 export const customersLink: NavLink = { href: "/admin/customers", label: "Customers", short: "Customers", icon: Contact };
 export const bankUploadLink: NavLink = { href: "/admin/question-bank", label: "Bank upload", short: "Bank upload", icon: LibraryBig };
 export const affiliatesAdminLink: NavLink = { href: "/admin/affiliates", label: "Affiliates", short: "Affiliates", icon: HandCoins };
+export const contentAdminLink: NavLink = { href: "/admin/content", label: "Content management", short: "Content", icon: LayoutTemplate };
 
 /** The admin pages this user may open, from their staff permissions (src/lib/staff.ts). */
 export const adminLinksFor = (permissions: readonly StaffPermission[]) => [
@@ -93,6 +119,7 @@ export const adminLinksFor = (permissions: readonly StaffPermission[]) => [
   ...(permissions.includes("customers") ? [customersLink] : []),
   ...(permissions.includes("staff") ? [staffLink] : []),
   ...(permissions.includes("question_bank") ? [bankUploadLink] : []),
+  ...(permissions.includes("content") ? [contentAdminLink] : []),
 ];
 
 /** Bangla and English words people search pages by, beyond the label. */
@@ -105,8 +132,9 @@ export const searchWords: Record<string, string> = {
   "/notes": "notes নোট নোটস",
   "/preliminary": "preliminary প্রিলিমিনারি mcq এমসিকিউ model test মডেল টেস্ট exam",
   "/short-questions": "short question শর্ট প্রশ্ন লিখিত",
-  "/question-bank/general": "question bank প্রশ্ন ব্যাংক general জেনারেল subject বিষয় chapter অধ্যায় চাকরি job",
+  "/question-bank/general": "question bank প্রশ্ন ব্যাংক general জেনারেল বিষয়ভিত্তিক পড়া subject বিষয় chapter অধ্যায় চাকরি job",
   "/question-bank/previous": "question bank প্রশ্ন ব্যাংক বিগত সালের প্রশ্ন past question bcs বিসিএস প্রাইমারি চাকরি job",
+  "/model-tests": "model test মডেল টেস্ট exam পরীক্ষা চাকরি job",
   "/confusions": "confusion কনফিউশন",
   "/videos": "video ভিডিও youtube ইউটিউব class ক্লাস lecture লেকচার",
   "/vocabulary": "vocabulary ভোকাবুলারি শব্দ verb",
@@ -139,6 +167,7 @@ const TONES: Record<string, string> = {
   "/short-questions": "from-cyan-400 to-sky-600",
   "/question-bank/general": "from-indigo-400 to-violet-600",
   "/question-bank/previous": "from-amber-400 to-orange-500",
+  "/model-tests": "from-indigo-400 to-violet-700",
   "/confusions": "from-fuchsia-400 to-pink-600",
   "/vocabulary": "from-lime-400 to-green-600",
   "/messages": "from-blue-500 to-indigo-600",
@@ -156,6 +185,11 @@ const TONES: Record<string, string> = {
   "/admin/staff": "from-indigo-400 to-violet-600",
   "/admin/question-bank": "from-orange-400 to-red-500",
   "/admin/affiliates": "from-teal-400 to-cyan-600",
+  "/admin/content": "from-sky-400 to-blue-600",
+  "#tool-calendar": "from-emerald-400 to-teal-600",
+  "#tool-calculator": "from-[#3f6ef3] to-[#7f9cfa]",
+  "#tool-lcm": "from-amber-400 to-orange-500",
+  "#tool-scratch": "from-rose-400 to-pink-600",
 };
 
 export const toneOf = (href: string) => TONES[href] ?? "from-blue-400 to-blue-600";
@@ -169,7 +203,7 @@ export const toneOf = (href: string) => TONES[href] ?? "from-blue-400 to-blue-60
 export const NAV_GROUPS: Array<{ title: string; hrefs: string[]; track?: Track }> = [
   // Confusion belongs to both tracks' studies (owner, 2026-12-16), so it sits in both groups; a
   // user with both tracks sees it twice. A group shows only to users with its track.
-  { title: "চাকরির পড়াশোনা", track: "JOB", hrefs: ["/question-bank/general", "/question-bank/previous", "/jobs", "/confusions"] },
+  { title: "চাকরির পড়াশোনা", track: "JOB", hrefs: ["/question-bank/general", "/question-bank/previous", "/model-tests", "/jobs", "/confusions"] },
   { title: "অ্যাডমিশন", track: "ADMISSION", hrefs: ["/admission/subjects", "/admission/past-questions", "/admission/model-tests", "/admission/applications", "/confusions"] },
   { title: "টুলস", hrefs: ["/tasks", "/notes", "/subjects", "/plan", "/progress", "/preliminary", "/short-questions", "/vocabulary", "/typing", "/videos"] },
   { title: "আরো", hrefs: ["/messages"] },

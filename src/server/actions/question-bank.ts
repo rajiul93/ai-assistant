@@ -8,7 +8,7 @@ import { now, startOfDay } from "@/lib/dayjs";
 import { prisma } from "@/lib/prisma";
 import { cleanSolution, SOLUTION_MAX } from "@/lib/solution-html";
 import { BANK_CHECK_BATCH, BANK_EDITED, BANK_IMPORT_BATCH, categorySlug, groupByYear, placementForSet, questionFingerprint, rowContentHash, rowSetKey, yearFromName } from "@/lib/question-bank";
-import { assertCanTakeFromBank, canOpenBankSet, categoryAccess, FREE_SET_UNLOCKS, LOCKED_SET_PREVIEW, unlocksUsed } from "@/server/bank-access";
+import { assertCanTakeFromBank, canOpenBankSet, canOpenChapterItem, categoryAccess, FREE_SET_UNLOCKS, LOCKED_SET_PREVIEW, unlocksUsed } from "@/server/bank-access";
 import { placeFor } from "@/server/collaboration/share-copy";
 import { gateNotes, hasPremium } from "@/server/premium";
 import { can } from "@/server/roles";
@@ -100,9 +100,27 @@ export async function getBankSet(id: string) {
   const { copies, questions, ...rest } = set;
   const shown = premium ? questions : questions.slice(0, LOCKED_SET_PREVIEW);
   return {
-    ...rest, total: questions.length, questions: shown.map((question) => gateNotes(question, premium)), copyId: copies[0]?.id ?? null, canEdit, premium,
+    // Readers get only whether notes exist (`lazy`: fetched on opening, getBankQuestionNotes); staff the text, to edit.
+    ...rest, total: questions.length, questions: shown.map((question) => ({ ...gateNotes(question, premium && canEdit), lazy: premium && !canEdit })), copyId: copies[0]?.id ?? null, canEdit, premium,
     canSend, unlocks: { used, limit: FREE_SET_UNLOCKS },
   };
+}
+
+/**
+ * One bank MCQ's solution and explanation, fetched when a reader opens them (2026-12-16): the set
+ * and chapter pages carry only whether each exists for readers — a big chapter's notes were
+ * ~660 KB on every visit. Same access as the pages: the set's (free, plan, or unlocked), or the
+ * chapter item's (free or a plan). Staff get the text with the page, for editing.
+ */
+export async function getBankQuestionNotes(questionId: string) {
+  const me = await requireUser();
+  const question = await prisma.bankQuestion.findUnique({
+    where: { id: idSchema.parse(questionId) },
+    select: { solution: true, explanation: true, free: true, set: { select: { id: true, free: true, category: { select: { exam: true } } } } },
+  });
+  if (!question) throw userError("প্রশ্নটা পাওয়া যায়নি।");
+  const open = question.set ? await canOpenBankSet(me, question.set) : await canOpenChapterItem(me, question);
+  return open ? { solution: question.solution, explanation: question.explanation } : { solution: null, explanation: null };
 }
 
 /**

@@ -10,14 +10,14 @@ import { SolutionNotes } from "@/components/preliminary/question-set-views";
 import { BANK_OPTION_LETTERS } from "@/lib/question-bank";
 import { solutionToHtml } from "@/lib/solution-html";
 import { cn } from "@/lib/utils";
-import { updateBankQuestion } from "@/server/actions/question-bank";
+import { getBankQuestionNotes, updateBankQuestion } from "@/server/actions/question-bank";
 import { deleteBankItems, setBankItemsFree } from "@/server/actions/question-bank-general";
 import { ConfirmDelete, FreePill } from "./bank-admin";
 import { MoveToChapter } from "./move-to-chapter";
 import { errorMessage } from "@/lib/user-error";
 
-type BankQuestion = { id: string; text: string; options: string[]; correctIndex: number; solution: string | null; explanation: string | null; hasSolution?: boolean; hasExplanation?: boolean; editedAt?: Date | string | null; free?: boolean };
-export type Draft = Omit<BankQuestion, "editedAt" | "hasSolution" | "hasExplanation" | "free">;
+type BankQuestion = { id: string; text: string; options: string[]; correctIndex: number; solution: string | null; explanation: string | null; hasSolution?: boolean; hasExplanation?: boolean; editedAt?: Date | string | null; free?: boolean; lazy?: boolean };
+export type Draft = Omit<BankQuestion, "editedAt" | "hasSolution" | "hasExplanation" | "free" | "lazy">;
 type BeautifyResponse = { results: Draft[]; skipped: number; originals: Draft[]; error?: string };
 
 const PER_CALL = 4;
@@ -285,7 +285,8 @@ export function BankQuestionList({ questions: initial, canEdit, chapterItems = f
                 </li>;
               })}
             </ul>
-            <SolutionNotes solution={question.solution} explanation={question.explanation} hasSolution={question.hasSolution ?? Boolean(question.solution)} hasExplanation={question.hasExplanation ?? Boolean(question.explanation)} />
+            <SolutionNotes solution={question.solution} explanation={question.explanation} hasSolution={question.hasSolution ?? Boolean(question.solution)} hasExplanation={question.hasExplanation ?? Boolean(question.explanation)}
+              load={question.lazy ? () => getBankQuestionNotes(question.id) : undefined} loadKey={question.id} />
           </>}
         </li>;
       })}

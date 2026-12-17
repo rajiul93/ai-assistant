@@ -95,7 +95,7 @@ export function BankYears({ category }: { category: Category }) {
                 <FreePill free={set.free} busy={busy} onToggle={() => run(() => setBankSetsFree([set.id], !set.free), set.free ? "Paid করা হলো" : "Free করা হলো")} />
                 <button type="button" onClick={() => setEditing(set)} aria-label={`${set.name} বদলাও`} title="নাম, সাল, Free" className={iconButton}><Pencil className="size-3.5" /></button>
                 <button type="button" onClick={() => setMoving(set)} aria-label={`${set.name} সরাও`} title="অন্য category-তে সরাও" className={iconButton}><ArrowRightLeft className="size-3.5" /></button>
-                <button type="button" onClick={() => setToChapter({ kind: "set", setId: set.id, name: set.name })} aria-label={`${set.name} General-এর chapter-এ সরাও`} title="General-এর chapter-এ সরাও" className={iconButton}><FolderInput className="size-3.5" /></button>
+                <button type="button" onClick={() => setToChapter({ kind: "set", setId: set.id, name: set.name })} aria-label={`${set.name} বিষয়ভিত্তিক পড়ার chapter-এ সরাও`} title="বিষয়ভিত্তিক পড়ার chapter-এ সরাও" className={iconButton}><FolderInput className="size-3.5" /></button>
               </span> : set.free ? <FreePill free /> : set.picked ? <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-sky-50 px-2 text-[11px] font-semibold text-sky-800 ring-1 ring-sky-200"><KeyRound className="size-3" />খোলা</span> : null}
             </div>
             <div className="mt-4 grid gap-2">

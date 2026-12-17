@@ -7,6 +7,7 @@ import { now } from "@/lib/dayjs";
 import { dueRevisionCount } from "@/lib/revisions";
 import { requireUser } from "@/lib/auth";
 import { freshUserFlags } from "@/server/user-flags";
+import { contentLink } from "@/server/site-content";
 import { tracksOf } from "@/server/tracks";
 import { countVocabWords, getVocabStatus } from "@/server/vocab-progress";
 import {
@@ -22,7 +23,7 @@ import {
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const [plan, todayTasks, studiedSeconds, toRevise, counts, planStartedAt, pendingTasks, profile, streak, vocab, vocabWords, tracks] = await Promise.all([
+  const [plan, todayTasks, studiedSeconds, toRevise, counts, planStartedAt, pendingTasks, profile, streak, vocab, vocabWords, tracks, planLink] = await Promise.all([
     getStudyPlan(user.id),
     getTodayTasks(user.id),
     getTodayStudySeconds(user.id),
@@ -35,6 +36,7 @@ export default async function DashboardPage() {
     getVocabStatus(user.id),
     countVocabWords(),
     tracksOf(user),
+    contentLink("dashboard_plan_link"),
   ]);
   const name = profile?.name ?? user.name;
   const todayMs = now().valueOf();
@@ -74,6 +76,7 @@ export default async function DashboardPage() {
       planStartedAt={planStartedAt ? planStartedAt.toISOString() : null}
       firstName={name?.split(" ")[0] ?? ""}
       tracks={tracks}
+      planLink={planLink}
       firstTask={firstTask ? { title: firstTask.title, subjectId: firstTask.subjectId ?? "", topicId: firstTask.topicId ?? "", subjectName: firstTask.subject?.name ?? "" } : null}
     />
     <VocabScore status={vocab} words={vocabWords} />
