@@ -19,7 +19,7 @@ import { userError } from "@/lib/user-error";
  * The General half of the Question Bank (docs/question-bank-v2-plan.md): subject → chapter →
  * articles, MCQs and short questions, shared by everyone. Each item is free or paid (defaults:
  * articles free, the rest paid); a paid item reaches the page only for a running plan or staff.
- * Staff with the `question_bank` permission add, edit, move, price and delete.
+ * Staff with the `bank_general` permission add, edit, move, price and delete.
  */
 
 const idSchema = z.string().min(1).max(64);
@@ -31,7 +31,7 @@ const SET_MAX = 300;
 
 async function requireBankEditor() {
   const me = await requireUser();
-  if (!(await can(me, "question_bank"))) throw userError("এটা করতে প্রশ্ন ব্যাংক permission লাগবে।");
+  if (!(await can(me, "bank_general"))) throw userError("এটা করতে প্রশ্ন ব্যাংক permission লাগবে।");
   return me;
 }
 
@@ -49,7 +49,7 @@ export async function listBankSubjects() {
   const me = await requireUser();
   const [subjects, canEdit] = await Promise.all([
     prisma.bankSubject.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, name: true, _count: { select: { chapters: true } } } }),
-    can(me, "question_bank"),
+    can(me, "bank_general"),
   ]);
   return { canEdit, subjects: subjects.map(({ _count, ...subject }) => ({ ...subject, chapters: _count.chapters })) };
 }
@@ -65,7 +65,7 @@ export async function getBankSubject(id: string) {
     },
   });
   if (!subject) return null;
-  const canEdit = await can(me, "question_bank");
+  const canEdit = await can(me, "bank_general");
   const others = canEdit ? await prisma.bankSubject.findMany({ where: { id: { not: subject.id } }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }) : [];
   return {
     id: subject.id, name: subject.name, canEdit, others,
@@ -90,7 +90,7 @@ export async function getBankChapter(id: string) {
   });
   if (!chapter) return null;
   const [canEdit, premium, takes] = await Promise.all([
-    can(me, "question_bank"), hasPremium(me),
+    can(me, "bank_general"), hasPremium(me),
     prisma.bankQuestionTake.findMany({ where: { userId: me.id, bankQuestion: { chapterId: chapter.id } }, select: { bankQuestionId: true, count: true } }),
   ]);
   const taken = new Map(takes.map((take) => [take.bankQuestionId, take.count]));

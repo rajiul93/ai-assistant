@@ -17,7 +17,7 @@ export default async function StaffPage() {
     .map((user) => {
       const superAdmin = isSuperAdminEmail(user.email);
       // A stored SUPER_ADMIN on any other email counts only as ADMIN (roleOf).
-      const role = user.role === "SUB_SUPER_ADMIN" ? "SUB_SUPER_ADMIN" as const : "ADMIN" as const;
+      const role = user.role === "SUB_SUPER_ADMIN" ? "SUB_SUPER_ADMIN" as const : user.role === "DATA_ENTRY" ? "DATA_ENTRY" as const : "ADMIN" as const;
       return { id: user.id, name: user.name, email: user.email, image: user.image, superAdmin, me: user.id === me.id, role };
     })
     // The super admin first, then everyone else in the order they joined.

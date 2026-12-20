@@ -15,7 +15,7 @@ import { userError } from "@/lib/user-error";
  * The super admin can't be changed, and nobody changes their own access here.
  */
 
-const staffRole = z.enum(["ADMIN", "SUB_SUPER_ADMIN"]);
+const staffRole = z.enum(["ADMIN", "SUB_SUPER_ADMIN", "DATA_ENTRY"]);
 export type StaffRole = z.infer<typeof staffRole>;
 
 async function requireSuperAdmin() {

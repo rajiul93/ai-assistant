@@ -7,6 +7,7 @@ export const STAFF_PERMISSIONS = [
   { id: "billing", label: "Billing", hint: "পেমেন্ট দেখা, approve বা reject করা" },
   { id: "customers", label: "Customers", hint: "কাস্টমার তালিকা; block, AI বন্ধ, subscription cancel" },
   { id: "question_bank", label: "প্রশ্ন ব্যাংক", hint: "সেট upload, প্রশ্ন edit, AI দিয়ে গোছানো ও সমাধান লেখা" },
+  { id: "bank_general", label: "বিষয়ভিত্তিক পড়াশোনা", hint: "বিষয়, অধ্যায়, লেখা, MCQ ও সংক্ষিপ্ত প্রশ্ন যোগ, বদল, মোছা (বিগত সালের প্রশ্ন নয়)" },
   { id: "vocabulary", label: "শব্দভান্ডার", hint: "সবার জন্য শব্দ যোগ, বদল, মোছা" },
   { id: "content", label: "Content management", hint: "সবার জন্য লিংক ও লেখা (যেমন Home-এর Today's Plan বাটন)" },
   { id: "staff", label: "Staff manage", hint: "staff যোগ বা বাদ দেওয়া, তাদের permission ঠিক করা" },

@@ -36,6 +36,8 @@ export async function isAdminUser(user: WhoAmI) {
 export async function permissionsOf(user: WhoAmI): Promise<StaffPermission[]> {
   if (isSuperAdminEmail(user.email)) return [...ALL_PERMISSIONS];
   const role = (await freshUserFlags(user.id))?.role;
+  // Data entry (owner, 2026-12-20): only the subject-wise study bank, no other admin page.
+  if (role === "DATA_ENTRY") return ["bank_general"];
   return role === "SUB_SUPER_ADMIN" ? ALL_PERMISSIONS.filter((id) => id !== "staff") : [];
 }
 
