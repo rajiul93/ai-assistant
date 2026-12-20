@@ -9,13 +9,14 @@ import { userError } from "@/lib/user-error";
 
 /**
  * Staff and their roles (owner, 2026-12-16). Only the super admin manages them:
- * - ADMIN: uses the app with full access (both tracks, AI, every exam), no admin pages;
+ * - ADMIN: uses the app with full access (both tracks, AI, every exam) and adds/edits the
+ *   subject-wise study bank (General chapters), but no admin pages;
  * - SUB_SUPER_ADMIN: also the admin pages (billing, affiliates, customers, question bank,
  *   vocabulary) — everything but this Staff page.
  * The super admin can't be changed, and nobody changes their own access here.
  */
 
-const staffRole = z.enum(["ADMIN", "SUB_SUPER_ADMIN", "DATA_ENTRY"]);
+const staffRole = z.enum(["ADMIN", "SUB_SUPER_ADMIN"]);
 export type StaffRole = z.infer<typeof staffRole>;
 
 async function requireSuperAdmin() {

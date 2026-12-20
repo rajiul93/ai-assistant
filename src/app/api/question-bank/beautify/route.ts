@@ -4,7 +4,7 @@ import { isRichHtml } from "@/lib/note-html";
 import { prisma } from "@/lib/prisma";
 import { checkAi } from "@/server/ai-access";
 import { callAI } from "@/server/assistant/ai";
-import { can } from "@/server/roles";
+import { canEditBankQuestions } from "@/server/bank-editor";
 
 /** A few questions per call keeps each AI answer well inside the time limit. */
 export const maxDuration = 60;
@@ -67,12 +67,14 @@ const PROMPT = `তুমি বাংলাদেশের চাকরির �
  */
 export async function POST(request: Request) {
   const user = await requireUser();
-  if (!(await can(user, "question_bank"))) return Response.json({ error: "এটা করতে প্রশ্ন ব্যাংক permission লাগবে।" }, { status: 403 });
   const { blocked } = await checkAi(user);
   if (blocked) return Response.json({ error: "AI এখন ব্যবহার করা যাচ্ছে না।" }, { status: 403 });
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "কোন প্রশ্ন, বোঝা গেল না।" }, { status: 400 });
   const { questionIds, mode } = parsed.data;
+  if (!(await canEditBankQuestions(user, questionIds))) {
+    return Response.json({ error: "এটা করতে প্রশ্ন ব্যাংক permission লাগবে।" }, { status: 403 });
+  }
 
   const originals = await prisma.bankQuestion.findMany({
     where: { id: { in: questionIds } },

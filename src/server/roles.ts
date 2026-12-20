@@ -31,13 +31,14 @@ export async function isAdminUser(user: WhoAmI) {
  * What this user may do on the admin side, read fresh like the role (owner, 2026-12-16): the admin
  * pages belong to the super admin and the sub super admins only. A sub super admin gets every
  * admin page except Staff (only the super admin gives or takes roles); a plain ADMIN uses the app
- * with full access but gets no admin pages; a USER nothing. `staffPermissions` is no longer read.
+ * with full access and edits the General bank (bank_general) but gets no admin pages; a USER nothing. `staffPermissions` is no longer read.
  */
 export async function permissionsOf(user: WhoAmI): Promise<StaffPermission[]> {
   if (isSuperAdminEmail(user.email)) return [...ALL_PERMISSIONS];
   const role = (await freshUserFlags(user.id))?.role;
-  // Data entry (owner, 2026-12-20): only the subject-wise study bank, no other admin page.
-  if (role === "DATA_ENTRY") return ["bank_general"];
+  // Admins (owner, 2026-12-20) add and edit the subject-wise study bank (General chapters) like the
+  // super admin, but get no admin page. DATA_ENTRY (added the same day, by mistake) works the same.
+  if (role === "ADMIN" || role === "DATA_ENTRY") return ["bank_general"];
   return role === "SUB_SUPER_ADMIN" ? ALL_PERMISSIONS.filter((id) => id !== "staff") : [];
 }
 

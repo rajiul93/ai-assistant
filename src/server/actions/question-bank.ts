@@ -12,6 +12,7 @@ import { assertCanTakeFromBank, canOpenBankSet, canOpenChapterItem, categoryAcce
 import { placeFor } from "@/server/collaboration/share-copy";
 import { gateNotes, hasPremium } from "@/server/premium";
 import { can } from "@/server/roles";
+import { canEditBankQuestions } from "@/server/bank-editor";
 import { userError } from "@/lib/user-error";
 
 /**
@@ -216,8 +217,8 @@ const editSchema = z.object({
  */
 export async function updateBankQuestion(input: unknown) {
   const me = await requireUser();
-  if (!(await can(me, "question_bank"))) throw userError("প্রশ্ন বদলাতে প্রশ্ন ব্যাংক permission লাগবে।");
   const { id, ...data } = editSchema.parse(input);
+  if (!(await canEditBankQuestions(me, [id]))) throw userError("প্রশ্ন বদলাতে প্রশ্ন ব্যাংক permission লাগবে।");
   const saved = await prisma.bankQuestion.update({
     where: { id },
     data: { ...data, editedAt: new Date() },

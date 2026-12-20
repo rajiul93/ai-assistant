@@ -121,7 +121,12 @@ alone. Record decisions and their reasons; don't restate code.
   **super admin** fixed by email in `src/server/roles.ts` (`roleOf`, `isAdminUser` = any staff, read
   fresh from the DB). Migration `20261216020000_sub_super_admin` adds the enum value.
 - Admin work is gated with `can(user, "…")` / `permissionsOf`: super admin = all, sub super admin =
-  all but `staff`, everyone else none. `User.staffPermissions` is **no longer read** (the per-person
+  all but `staff`, ADMIN = only `bank_general` (owner, 2026-12-20: admins add and edit the
+  subject-wise study bank — General subjects, chapters, articles, MCQs, short questions, uploads,
+  paste, AI clean-up/solutions — like the super admin, but no admin page and no past-year sets;
+  shared question tools check per question in `src/server/bank-editor.ts`), users none. A
+  `DATA_ENTRY` enum value was added the same day by mistake (migration
+  `20261218000000_data_entry_role`, applied); it is unused and treated like ADMIN. `User.staffPermissions` is **no longer read** (the per-person
   permission chips of 2026-10-15 were replaced by the role). `/admin/staff` and every role change:
   super admin only (`src/server/actions/staff.ts`). Customer controls (block, AI pause, cancel) are
   on `/admin/customers` (`customers`; staff targets: super admin only). The all-users AI usage view

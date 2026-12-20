@@ -174,7 +174,7 @@ enum UserRole {
   ADMIN
   SUPER_ADMIN
   SUB_SUPER_ADMIN
-  /// Subject-wise study data entry only (owner, 2026-12-20): the bank_general permission.
+  /// Added 2026-12-20 by mistake (owner meant ADMIN); unused, treated like ADMIN in src/server/roles.ts.
   DATA_ENTRY
 }
 

@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { cleanSolution, stripCitations } from "@/lib/solution-html";
 import { checkAi } from "@/server/ai-access";
-import { can } from "@/server/roles";
+import { canEditBankQuestions } from "@/server/bank-editor";
 import { SOLVE_PER_CALL, writeSolutions, writtenSolutionsSchema } from "@/server/solution-writer";
 
 /** Up to SOLVE_PER_CALL questions a call, so the instructions are paid once (owner, 2026-10-19). */
@@ -22,12 +22,14 @@ const requestSchema = z.object({
  */
 export async function POST(request: Request) {
   const user = await requireUser();
-  if (!(await can(user, "question_bank"))) return Response.json({ error: "এটা করতে প্রশ্ন ব্যাংক permission লাগবে।" }, { status: 403 });
   const { blocked } = await checkAi(user);
   if (blocked) return Response.json({ error: "AI এখন ব্যবহার করা যাচ্ছে না।" }, { status: 403 });
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "কোন প্রশ্ন, বোঝা গেল না।" }, { status: 400 });
   const { questionIds, fill } = parsed.data;
+  if (!(await canEditBankQuestions(user, questionIds))) {
+    return Response.json({ error: "এটা করতে প্রশ্ন ব্যাংক permission লাগবে।" }, { status: 403 });
+  }
 
   const originals = await prisma.bankQuestion.findMany({
     where: { id: { in: questionIds } },

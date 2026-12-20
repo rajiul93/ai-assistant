@@ -20,9 +20,8 @@ import { errorMessage } from "@/lib/user-error";
 type Row = { id: string; name: string | null; email: string; image: string | null; superAdmin: boolean; me: boolean; role: StaffRole };
 
 const ROLES: Array<{ id: StaffRole; label: string; hint: string }> = [
-  { id: "ADMIN", label: "Admin", hint: "অ্যাপের সব কিছু খোলা (দুই track, AI, সব exam) — admin পেজ নয়" },
+  { id: "ADMIN", label: "Admin", hint: "অ্যাপের সব কিছু খোলা (দুই track, AI, সব exam) আর বিষয়ভিত্তিক পড়াশোনায় ডাটা এন্ট্রি (বিষয়, অধ্যায়, লেখা, MCQ, আপলোড) — admin পেজ নয়" },
   { id: "SUB_SUPER_ADMIN", label: "Sub super admin", hint: "এর সাথে admin পেজ: Billing, Affiliates, Customers, Bank upload, শব্দভান্ডার" },
-  { id: "DATA_ENTRY", label: "ডাটা এন্ট্রি", hint: "শুধু বিষয়ভিত্তিক পড়াশোনার ডাটা (বিষয়, অধ্যায়, লেখা, MCQ, সংক্ষিপ্ত প্রশ্ন); অন্য admin পেজ নয়" },
 ];
 
 function useRun() {
@@ -37,7 +36,7 @@ function useRun() {
 /** Admin or sub super admin, as two buttons; what each means is written under them. */
 function RolePicker({ value, disabled, onChange }: { value: StaffRole; disabled?: boolean; onChange: (next: StaffRole) => void }) {
   return <div className="space-y-1.5">
-    <div role="radiogroup" aria-label="Role" className="grid grid-cols-3 gap-1.5">
+    <div role="radiogroup" aria-label="Role" className="grid grid-cols-2 gap-1.5">
       {ROLES.map((item) => {
         const on = value === item.id;
         return <button key={item.id} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => !on && onChange(item.id)} className={cn("inline-flex h-9 items-center justify-center gap-1 rounded-xl px-2 text-xs font-semibold ring-1 transition disabled:opacity-60", on ? "bg-blue-600 text-white ring-blue-600" : "bg-white text-zinc-600 ring-zinc-200 active:scale-95")}>

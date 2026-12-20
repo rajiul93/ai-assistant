@@ -2,7 +2,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { checkAi } from "@/server/ai-access";
 import { callAI } from "@/server/assistant/ai";
-import { can } from "@/server/roles";
+import { canEditGeneralBank } from "@/server/bank-editor";
 
 /** One piece of pasted text (lib/question-bank `chunkPastedText`) per call keeps each answer inside the limit. */
 export const maxDuration = 60;
@@ -80,7 +80,7 @@ const SHORT_PROMPT = `নিচের লেখাটা কেউ কপি ক
  */
 export async function POST(request: Request) {
   const user = await requireUser();
-  if (!(await can(user, "question_bank"))) return Response.json({ error: "এটা করতে প্রশ্ন ব্যাংক permission লাগবে।" }, { status: 403 });
+  if (!(await canEditGeneralBank(user))) return Response.json({ error: "এটা করতে প্রশ্ন ব্যাংক permission লাগবে।" }, { status: 403 });
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "লেখাটা খালি বা খুব বড়।" }, { status: 400 });
   const { kind, text } = parsed.data;

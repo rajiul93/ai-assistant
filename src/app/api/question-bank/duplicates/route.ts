@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { checkAi } from "@/server/ai-access";
 import { callAI } from "@/server/assistant/ai";
-import { can } from "@/server/roles";
+import { canEditGeneralBank } from "@/server/bank-editor";
 
 export const maxDuration = 60;
 /** New questions per call; the page sends a set in groups of this many. */
@@ -41,7 +41,7 @@ const line = (text: string, options: string[], correctIndex: number) => `${text.
  */
 export async function POST(request: Request) {
   const user = await requireUser();
-  if (!(await can(user, "question_bank"))) return Response.json({ error: "এটা করতে প্রশ্ন ব্যাংক permission লাগবে।" }, { status: 403 });
+  if (!(await canEditGeneralBank(user))) return Response.json({ error: "এটা করতে প্রশ্ন ব্যাংক permission লাগবে।" }, { status: 403 });
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "কোন প্রশ্ন, বোঝা গেল না।" }, { status: 400 });
   const { chapterId, questionIds } = parsed.data;
