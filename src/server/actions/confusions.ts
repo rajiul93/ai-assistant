@@ -5,7 +5,9 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { htmlToPlainText, toRichHtml } from "@/lib/note-html";
 import { prisma } from "@/lib/prisma";
+import { pickTrack, type Track } from "@/lib/tracks";
 import { userError } from "@/lib/user-error";
+import { tracksOf } from "@/server/tracks";
 
 /**
  * Confusion: doubts noted down to ask in class. Each one sits under Confusion until it is marked
@@ -19,6 +21,8 @@ const confusionSchema = z.object({
   subjectId: z.string().nullable(),
   topic: z.string().trim().max(160),
   topicId: z.string().max(64).nullish(),
+  /** Left out: a new one goes to the user's own (first) track, an edited one stays where it is. */
+  track: z.enum(["JOB", "ADMISSION"]).optional(),
   text: z.string().max(200_000),
   clarification: z.string().max(400_000).optional(),
 });
@@ -57,12 +61,17 @@ async function ownedSubject(userId: string, subjectId: string | null) {
   return subject.id;
 }
 
-export async function listConfusions() {
+/**
+ * One track's confusions. With a single track the user gets all of theirs: an entry from before
+ * they picked it may carry the other track, and must not disappear.
+ */
+export async function listConfusions(wanted?: Track) {
   const user = await requireUser();
+  const tracks = await tracksOf(user);
   return prisma.confusion.findMany({
-    where: { userId: user.id },
+    where: { userId: user.id, ...(tracks.length > 1 ? { track: pickTrack(tracks, wanted) } : {}) },
     orderBy: [{ createdAt: "desc" }],
-    select: { id: true, subjectId: true, topicId: true, topic: true, text: true, clarification: true, status: true, clearedAt: true, createdAt: true, subject: { select: { name: true } } },
+    select: { id: true, subjectId: true, topicId: true, topic: true, text: true, clarification: true, status: true, track: true, clearedAt: true, createdAt: true, subject: { select: { name: true } } },
   });
 }
 
@@ -71,7 +80,8 @@ export async function createConfusion(input: unknown) {
   const data = confusionSchema.parse(input);
   const subjectId = await ownedSubject(user.id, data.subjectId);
   const topicId = await ownedTopic(user.id, data.topicId, subjectId);
-  await prisma.confusion.create({ data: { userId: user.id, subjectId, topicId, topic: data.topic || null, text: confusionText(data.text) } });
+  const track = pickTrack(await tracksOf(user), data.track);
+  await prisma.confusion.create({ data: { userId: user.id, track, subjectId, topicId, topic: data.topic || null, text: confusionText(data.text) } });
   revalidatePath("/confusions");
 }
 
@@ -81,9 +91,11 @@ export async function updateConfusion(id: string, input: unknown) {
   const data = confusionSchema.parse(input);
   const subjectId = await ownedSubject(user.id, data.subjectId);
   const topicId = await ownedTopic(user.id, data.topicId, subjectId);
+  const track = data.track ? pickTrack(await tracksOf(user), data.track) : undefined;
   await prisma.confusion.update({
     where: { id: confusion.id },
     data: {
+      track,
       subjectId,
       topicId,
       topic: data.topic || null,

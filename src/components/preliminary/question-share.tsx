@@ -7,6 +7,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, CircleHelp, Loader2, Send, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { TrackPicker } from "@/components/track-picker";
+import { useTracks } from "@/components/tracks-provider";
+import { confusionHref, pickTrack } from "@/lib/tracks";
 import { errorMessage } from "@/lib/user-error";
 import { cn } from "@/lib/utils";
 import { chatTargets, questionToChat, questionToConfusion } from "@/server/actions/question-share";
@@ -26,6 +29,8 @@ export function QuestionShareActions({ questionId }: { questionId: string }) {
 function QuestionShareDialog({ mode, questionId, onClose }: { mode: Mode; questionId: string; onClose: () => void }) {
   const router = useRouter();
   const [note, setNote] = useState("");
+  const tracks = useTracks();
+  const [track, setTrack] = useState(() => pickTrack(tracks, null));
   const [friendIds, setFriendIds] = useState<string[]>([]);
   const [groupIds, setGroupIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -39,8 +44,8 @@ function QuestionShareDialog({ mode, questionId, onClose }: { mode: Mode; questi
     setBusy(true);
     try {
       if (mode === "confusion") {
-        await questionToConfusion({ questionId, note: note || undefined });
-        toast.success("Confusion-এ রাখা হলো", { action: { label: "দেখো", onClick: () => router.push("/confusions") } });
+        const saved = await questionToConfusion({ questionId, note: note || undefined, track });
+        toast.success("Confusion-এ রাখা হলো", { action: { label: "দেখো", onClick: () => router.push(confusionHref(saved.track)) } });
       } else {
         const { sent } = await questionToChat({ questionId, note: note || undefined, friendIds, groupIds });
         toast.success(`${sent} জায়গায় পাঠানো হলো`, { action: { label: "Messages", onClick: () => router.push("/messages") } });
@@ -74,6 +79,8 @@ function QuestionShareDialog({ mode, questionId, onClose }: { mode: Mode; questi
           placeholder={mode === "confusion" ? "কোথায় বুঝছ না? (না লিখলেও চলবে)" : "কী জানতে চাও? (না লিখলেও চলবে)"}
           className="w-full resize-none rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
         />
+
+        {mode === "confusion" && tracks.length > 1 ? <TrackPicker value={track} onChange={setTrack} /> : null}
 
         {mode === "chat" ? <>
           {targets.isLoading ? <p className="flex items-center justify-center gap-2 py-6 text-sm text-zinc-500"><Loader2 className="size-4 animate-spin" /> লোড হচ্ছে…</p> : null}

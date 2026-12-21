@@ -2,14 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { GraduationCap, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { setVoiceAllowed } from "@/lib/voice-access";
 import { useLive } from "@/components/collaboration/live-provider";
 import { NotificationBell } from "@/components/collaboration/notification-bell";
 import { adminLinksFor, billingAdminLink, links, linksFor } from "@/components/nav-links";
-import type { Track } from "@/lib/tracks";
+import { isActiveHref, type Track } from "@/lib/tracks";
+import { TracksProvider } from "@/components/tracks-provider";
 import type { StaffPermission } from "@/lib/staff";
 import { QuickCreate } from "@/components/quick-create";
 import type { AiLock } from "@/lib/ai-limits";
@@ -80,6 +81,7 @@ export function AppShell({
   tracks: Track[];
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   // Voice features are admin-only; switched on here, in the browser only (never shared on the server).
   useEffect(() => { setVoiceAllowed(admin); }, [admin]);
   const adminLinks = adminLinksFor(permissions);
@@ -90,7 +92,7 @@ export function AppShell({
   const badge = (href: string) => (href === billingAdminLink.href ? pendingPayments : href === "/messages" ? counts.messagesUnread : 0);
   const [moreOpen, setMoreOpen] = useState(false);
   // A page's own sub-pages (e.g. /preliminary/new) keep its link highlighted.
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (href: string) => isActiveHref(href, pathname, searchParams);
   const moreActive = moreLinks.some((link) => isActive(link.href));
   const tabClass = (active: boolean) => cn("flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition active:scale-95", active ? "text-blue-600" : "text-slate-500");
 
@@ -155,13 +157,13 @@ export function AppShell({
         {/* Every page sits in Tailwind's container: as wide as the screen's breakpoint allows (up to
             1536px), centred (owner, 2026-10-16). */}
         <main className="container mx-auto w-full px-4 pt-2 sm:pt-4 pb-[calc(11rem+env(safe-area-inset-bottom))] lg:px-8 lg:py-10 lg:pb-28">
-          {children}
+          <TracksProvider tracks={tracks}>{children}</TracksProvider>
         </main>
 
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 rounded-t-3xl border-t border-slate-200/70 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_-12px_rgba(15,23,42,0.18)] backdrop-blur-xl lg:hidden">
           <div className="grid grid-cols-5 items-center">
             {tabs.slice(0, 2).map(tab)}
-            <QuickCreate />
+            <QuickCreate tracks={tracks} />
             {tabs.slice(2).map(tab)}
             <button type="button" onClick={() => setMoreOpen(true)} aria-haspopup="dialog" className={tabClass(moreActive)}>
               <span className="relative">

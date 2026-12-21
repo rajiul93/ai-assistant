@@ -34,9 +34,11 @@ admission pages. Started 2026-12-16 on `dev`.
     admission track's Jobs page; empty for now), Confusion.
   - **Order** (owner, 2026-12-16): track groups first (চাকরির পড়াশোনা, then অ্যাডমিশন), then টুলস,
     then আরো — in the sidebar, the phone More sheet and on Home.
-  - Confusion is in **both** track groups (owner, 2026-12-16, moved out of টুলস); with both tracks
-    it shows twice. A track group shows by the group's `track` (`groupsFor` in `nav-links.ts`),
-    not by its links, so a shared page never shows the other track's group.
+  - Confusion is in **both** track groups (owner, 2026-12-16, moved out of টুলস). Since 2026-12-21
+    (owner) it is one page filtered by track: `/confusions?track=job|admission`, `Confusion.track`
+    (migration `20261221000000_confusion_track`; old entries are JOB, or ADMISSION for
+    admission-only users). A user with both tracks can switch on the page and move an entry in its
+    edit dialog; a user with one track sees all their entries. `/confusions` alone redirects.
   - **আরো**: Messages. **অ্যাকাউন্ট**: Plans, AI ব্যবহার, রেফার করে আয়, সেটিংস (+ Profile).
 - **Admission বিষয়ভিত্তিক পড়া = the job track's, shared** (owner, 2026-12-17: "the two studies
   are ~90% the same"): `/admission/subjects` → `/[subjectId]` → `/[chapterId]` shows the very same

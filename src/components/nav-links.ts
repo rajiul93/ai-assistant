@@ -37,7 +37,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { StaffPermission } from "@/lib/staff";
-import type { Track } from "@/lib/tracks";
+import { confusionHref, type Track } from "@/lib/tracks";
 
 /** The quick tools that open as a dialog over any page (calendar-sheet.tsx and friends). */
 export type ToolId = "calculator" | "calendar" | "lcm" | "scratch";
@@ -59,7 +59,9 @@ export const links: NavLink[] = [
   { href: "/question-bank/general", label: "বিষয়ভিত্তিক পড়া", short: "বিষয়ভিত্তিক", icon: Library },
   { href: "/question-bank/previous", label: "বিগত সালের প্রশ্ন", short: "বিগত প্রশ্ন", icon: History },
   { href: "/model-tests", label: "মডেল টেস্ট", short: "মডেল টেস্ট", icon: Timer },
-  { href: "/confusions", label: "Confusion", short: "Confusion", icon: CircleHelp },
+  // One page, filtered by track (owner, 2026-12-21): a link per track, so only one is ever active.
+  { href: confusionHref("JOB"), label: "Confusion (চাকরি)", short: "Confusion", icon: CircleHelp },
+  { href: confusionHref("ADMISSION"), label: "Confusion (অ্যাডমিশন)", short: "Confusion", icon: CircleHelp },
   { href: "/videos", label: "ভিডিও", short: "ভিডিও", icon: MonitorPlay },
   { href: "/vocabulary", label: "Vocabulary", short: "Vocabulary", icon: Languages },
   { href: "/typing", label: "Typing Lab", short: "Typing", icon: Keyboard },
@@ -97,6 +99,8 @@ const TRACK_OF: Record<string, Track> = {
   "/question-bank/previous": "JOB",
   "/model-tests": "JOB",
   "/jobs": "JOB",
+  [confusionHref("JOB")]: "JOB",
+  [confusionHref("ADMISSION")]: "ADMISSION",
   "/admission/subjects": "ADMISSION",
   "/admission/past-questions": "ADMISSION",
   "/admission/model-tests": "ADMISSION",
@@ -135,7 +139,8 @@ export const searchWords: Record<string, string> = {
   "/question-bank/general": "question bank প্রশ্ন ব্যাংক general জেনারেল বিষয়ভিত্তিক পড়া subject বিষয় chapter অধ্যায় চাকরি job",
   "/question-bank/previous": "question bank প্রশ্ন ব্যাংক বিগত সালের প্রশ্ন past question bcs বিসিএস প্রাইমারি চাকরি job",
   "/model-tests": "model test মডেল টেস্ট exam পরীক্ষা চাকরি job",
-  "/confusions": "confusion কনফিউশন",
+  [confusionHref("JOB")]: "confusion কনফিউশন চাকরি job",
+  [confusionHref("ADMISSION")]: "confusion কনফিউশন অ্যাডমিশন ভর্তি admission",
   "/videos": "video ভিডিও youtube ইউটিউব class ক্লাস lecture লেকচার",
   "/vocabulary": "vocabulary ভোকাবুলারি শব্দ verb",
   "/typing": "typing টাইপিং",
@@ -168,7 +173,8 @@ const TONES: Record<string, string> = {
   "/question-bank/general": "from-indigo-400 to-violet-600",
   "/question-bank/previous": "from-amber-400 to-orange-500",
   "/model-tests": "from-indigo-400 to-violet-700",
-  "/confusions": "from-fuchsia-400 to-pink-600",
+  [confusionHref("JOB")]: "from-fuchsia-400 to-pink-600",
+  [confusionHref("ADMISSION")]: "from-fuchsia-400 to-pink-600",
   "/vocabulary": "from-lime-400 to-green-600",
   "/messages": "from-blue-500 to-indigo-600",
   "/usage": "from-orange-400 to-amber-600",
@@ -201,18 +207,17 @@ export const toneOf = (href: string) => TONES[href] ?? "from-blue-400 to-blue-60
  * bar also holds Home, Tasks and Notes, which the sheet leaves out. Account pages are separate.
  */
 export const NAV_GROUPS: Array<{ title: string; hrefs: string[]; track?: Track }> = [
-  // Confusion belongs to both tracks' studies (owner, 2026-12-16), so it sits in both groups; a
-  // user with both tracks sees it twice. A group shows only to users with its track.
-  { title: "চাকরির পড়াশোনা", track: "JOB", hrefs: ["/question-bank/general", "/question-bank/previous", "/model-tests", "/jobs", "/confusions"] },
-  { title: "অ্যাডমিশন", track: "ADMISSION", hrefs: ["/admission/subjects", "/admission/past-questions", "/admission/model-tests", "/admission/applications", "/confusions"] },
+  // Confusion sits in both groups (owner, 2026-12-16), each opening the page on its own track's
+  // entries. A group shows only to users with its track.
+  { title: "চাকরির পড়াশোনা", track: "JOB", hrefs: ["/question-bank/general", "/question-bank/previous", "/model-tests", "/jobs", confusionHref("JOB")] },
+  { title: "অ্যাডমিশন", track: "ADMISSION", hrefs: ["/admission/subjects", "/admission/past-questions", "/admission/model-tests", "/admission/applications", confusionHref("ADMISSION")] },
   { title: "টুলস", hrefs: ["/tasks", "/notes", "/subjects", "/plan", "/progress", "/preliminary", "/short-questions", "/vocabulary", "/typing", "/videos"] },
   { title: "আরো", hrefs: ["/messages"] },
 ];
 
 /**
  * The groups to show for these (already track-filtered) links: a track's group only when the
- * user has that track — known by one of its own pages being in the list — so a shared page in it
- * (Confusion) never shows the group alone.
+ * user has that track — known by one of its own pages being in the list.
  */
 export const groupsFor = (visible: readonly NavLink[]) =>
   NAV_GROUPS.filter((group) => !group.track || visible.some((link) => TRACK_OF[link.href] === group.track));

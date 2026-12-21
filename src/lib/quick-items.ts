@@ -1,5 +1,6 @@
 import { Calculator, CalendarDays, Divide, PencilLine, type LucideIcon } from "lucide-react";
 import { links, toneOf } from "@/components/nav-links";
+import { confusionHref } from "@/lib/tracks";
 
 /**
  * The floating dock's shortcuts (owner, 2026-10-18). AI chat is always first and can't be removed;
@@ -22,10 +23,13 @@ export const QUICK_CATALOG: QuickItem[] = [
   ...links.map((link) => ({ id: link.href, label: link.label, icon: link.icon, tone: toneOf(link.href), href: link.href })),
 ];
 
+/** Ids saved before a page's link changed: Confusion was one link until it was split by track. */
+const RENAMED: Record<string, string> = { "/confusions": confusionHref("JOB") };
+
 /** Known ids only, each once, in the given order, at most `QUICK_MAX`. */
 export function cleanQuickItems(ids: readonly string[]) {
   const known = new Set(QUICK_CATALOG.map((item) => item.id));
-  return [...new Set(ids)].filter((id) => known.has(id)).slice(0, QUICK_MAX);
+  return [...new Set(ids.map((id) => RENAMED[id] ?? id))].filter((id) => known.has(id)).slice(0, QUICK_MAX);
 }
 
 export const quickItemsFrom = (ids: readonly string[]) => cleanQuickItems(ids).map((id) => QUICK_CATALOG.find((item) => item.id === id)!);

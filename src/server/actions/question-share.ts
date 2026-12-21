@@ -8,7 +8,9 @@ import { textToFormulaHtml } from "@/lib/math";
 import { toRichHtml } from "@/lib/note-html";
 import { OPTION_LETTERS } from "@/lib/preliminary";
 import { prisma } from "@/lib/prisma";
+import { pickTrack } from "@/lib/tracks";
 import { userError } from "@/lib/user-error";
+import { tracksOf } from "@/server/tracks";
 import { friendIdsOf, personSelect, publicPerson } from "@/server/collaboration/people";
 import { openConversation, sendMessage } from "@/server/actions/messages";
 import { sendGroupMessage } from "@/server/actions/groups";
@@ -33,10 +35,13 @@ async function ownQuestion(userId: string, questionId: string) {
   return question;
 }
 
-/** Saves the question (with its options and answer) as a new Confusion under the set's subject and topic. */
+/**
+ * Saves the question (with its options and answer) as a new Confusion under the set's subject and
+ * topic. A set belongs to no track, so a user with both says which one; returns the track used.
+ */
 export async function questionToConfusion(input: unknown) {
   const user = await requireUser();
-  const { questionId, note } = z.object({ questionId: idSchema, note: noteSchema }).parse(input);
+  const { questionId, note, track: wanted } = z.object({ questionId: idSchema, note: noteSchema, track: z.enum(["JOB", "ADMISSION"]).optional() }).parse(input);
   const question = await ownQuestion(user.id, questionId);
   const right = question.options[question.correctIndex];
   const html = toRichHtml([
@@ -46,10 +51,12 @@ export async function questionToConfusion(input: unknown) {
     right === undefined ? "" : `<p><strong>সঠিক উত্তর:</strong> ${OPTION_LETTERS[question.correctIndex]}) ${textToFormulaHtml(right)}</p>`,
   ].join(""));
   if (!html) throw userError("প্রশ্নটা খালি।");
+  const track = pickTrack(await tracksOf(user), wanted);
   await prisma.confusion.create({
-    data: { userId: user.id, subjectId: question.set.subjectId, topicId: question.set.topicId, topic: question.set.topicName.slice(0, 160) || null, text: html },
+    data: { userId: user.id, track, subjectId: question.set.subjectId, topicId: question.set.topicId, topic: question.set.topicName.slice(0, 160) || null, text: html },
   });
   revalidatePath("/confusions");
+  return { track };
 }
 
 /** Friends and groups the question can be sent to. */

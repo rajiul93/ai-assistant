@@ -204,7 +204,7 @@ alone. Record decisions and their reasons; don't restate code.
   `src/lib/subject-filter.ts`); items with no (existing) subject show under **Other**.
 - `StudyVideo` (per user): a saved YouTube video id + title/channel from oEmbed, optional subject;
   unique per user+video.
-- `Confusion` (CONFUSION → CLEAR; old entries may have a free-text `topic`, kept for display). Jobs: `JobApplication`. Billing: `PlanPackage`, `Payment`,
+- `Confusion` (CONFUSION → CLEAR; `track` = JOB or ADMISSION, listed apart via `/confusions?track=`; old entries may have a free-text `topic`, kept for display). Jobs: `JobApplication`. Billing: `PlanPackage`, `Payment`,
   `Entitlement`, `AiUsage`.
 - Question Bank (shared): `BankCategory` (3 built-ins tied to `BankExam`, + admin-added) →
   `BankSet` (section + name, `year`, `free`; `exam` mirrors the category) → `BankQuestion` (4–5

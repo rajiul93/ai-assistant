@@ -42,7 +42,7 @@ import { Progress } from "@/components/ui/progress";
 import { APP_TIMEZONE, dayjs } from "@/lib/dayjs";
 import { lastRevisedLabel, needsRevision } from "@/lib/revisions";
 import { cn } from "@/lib/utils";
-import type { Track } from "@/lib/tracks";
+import { confusionHref, type Track } from "@/lib/tracks";
 import type { TaskWithRelations } from "@/server/queries";
 import type { ContentLink } from "@/server/site-content";
 
@@ -53,21 +53,21 @@ type Tile = { href: string; label: string; icon: LucideIcon; tone: string; isNew
  * the menus (owner, 2026-12-16): the user's track groups first — job studies, admission — then
  * the tools. Only pages that exist; `isNew` puts a small "নতুন" badge on recently added features.
  */
-const confusionTile: Tile = { href: "/confusions", label: "কনফিউশন", icon: CircleHelp, tone: "bg-emerald-50 text-emerald-600" };
+const confusionTile = (track: Track): Tile => ({ href: confusionHref(track), label: "কনফিউশন", icon: CircleHelp, tone: "bg-emerald-50 text-emerald-600" });
 const TRACK_TILES: Record<Track, { title: string; tiles: Tile[] }> = {
   JOB: { title: "চাকরির পড়াশোনা", tiles: [
     { href: "/question-bank/general", label: "বিষয়ভিত্তিক", icon: BookOpenText, tone: "bg-blue-50 text-blue-600" },
     { href: "/question-bank/previous", label: "বিগত প্রশ্ন", icon: History, tone: "bg-amber-50 text-amber-600" },
     { href: "/model-tests", label: "মডেল টেস্ট", icon: Timer, tone: "bg-indigo-50 text-indigo-600", isNew: true },
     { href: "/jobs", label: "চাকরি", icon: BriefcaseBusiness, tone: "bg-pink-50 text-pink-500" },
-    confusionTile,
+    confusionTile("JOB"),
   ] },
   ADMISSION: { title: "অ্যাডমিশন", tiles: [
     { href: "/admission/subjects", label: "বিষয়ভিত্তিক", icon: BookOpenText, tone: "bg-violet-50 text-violet-600", isNew: true },
     { href: "/admission/past-questions", label: "বিগত প্রশ্ন", icon: FileClock, tone: "bg-purple-50 text-purple-600", isNew: true },
     { href: "/admission/model-tests", label: "মডেল টেস্ট", icon: Timer, tone: "bg-indigo-50 text-indigo-600", isNew: true },
     { href: "/admission/applications", label: "অ্যাডমিশন", icon: University, tone: "bg-teal-50 text-teal-600", isNew: true },
-    confusionTile,
+    confusionTile("ADMISSION"),
   ] },
 };
 /** Job studies before admission, as in the menus. */

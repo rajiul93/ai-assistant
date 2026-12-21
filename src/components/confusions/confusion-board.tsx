@@ -22,6 +22,8 @@ import { htmlToPlainText, isRichHtml, toEditorHtml } from "@/lib/note-html";
 import { useBestMic } from "@/lib/use-best-mic";
 import { SubjectTopicFilter, TopicSelect, useSubjectTopicFilter } from "@/components/subject-topic-filter";
 import { topicPath, type TopicNode } from "@/lib/subject-filter";
+import { TrackPicker } from "@/components/track-picker";
+import { confusionHref, TRACK_INFO, type Track } from "@/lib/tracks";
 import { cn } from "@/lib/utils";
 import { createConfusion, deleteConfusion, setConfusionStatus, updateConfusion, type listConfusions } from "@/server/actions/confusions";
 import { errorMessage } from "@/lib/user-error";
@@ -114,10 +116,11 @@ function Listening({ heard }: { heard: string }) {
 }
 
 /** Edit a confusion, or mark it Clear with what made it clear. */
-function ConfusionDialog({ item, mode, subjects, topics, onClose }: { item: Item; mode: "edit" | "clear"; subjects: Subject[]; topics: TopicNode[]; onClose: () => void }) {
+function ConfusionDialog({ item, mode, subjects, topics, canMove, onClose }: { item: Item; mode: "edit" | "clear"; subjects: Subject[]; topics: TopicNode[]; /** The user has both tracks, so the entry can go to the other one. */ canMove: boolean; onClose: () => void }) {
   const router = useRouter();
   const [subjectId, setSubjectId] = useState(item.subjectId ?? "");
   const [topicId, setTopicId] = useState(item.topicId ?? "");
+  const [track, setTrack] = useState<Track>(item.track);
   // Older entries have a free-text topic; it's kept as it is.
   const topic = item.topic ?? "";
   // Both are editor HTML; older plain-text entries are turned into paragraphs once, here.
@@ -140,7 +143,7 @@ function ConfusionDialog({ item, mode, subjects, topics, onClose }: { item: Item
         await setConfusionStatus(item.id, "CLEAR", clarification);
         toast.success("Clear হয়েছে!");
       } else {
-        await updateConfusion(item.id, { subjectId: subjectId || null, topicId: topicId || null, topic, text, ...(showClarification ? { clarification } : {}) });
+        await updateConfusion(item.id, { subjectId: subjectId || null, topicId: topicId || null, topic, text, ...(canMove ? { track } : {}), ...(showClarification ? { clarification } : {}) });
         toast.success("সেভ হলো");
       }
       voice.stop();
@@ -157,6 +160,7 @@ function ConfusionDialog({ item, mode, subjects, topics, onClose }: { item: Item
       {mode === "clear"
         ? <div className="rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-950"><RichHtml html={initial.text} className="confusion-text" /></div>
         : <div className="space-y-3">
+          {canMove ? <TrackPicker value={track} onChange={setTrack} /> : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1.5"><span className="text-xs font-medium text-zinc-600">Subject</span>
               <select value={subjectId} onChange={(event) => { setSubjectId(event.target.value); setTopicId(""); }} className={cn(field, "h-11")}>
@@ -222,8 +226,8 @@ function ConfusionCard({ item, place, onEdit, onClear, onDelete }: { item: Item;
   </article>;
 }
 
-/** Confusion: doubts to ask in class, in two columns — Confusion and Clear. */
-export function ConfusionBoard({ items, subjects, topics = [] }: { items: Item[]; subjects: Subject[]; topics?: TopicNode[] }) {
+/** Confusion: doubts to ask in class, in two columns — Confusion and Clear — for one study track (`items` hold only that track's). */
+export function ConfusionBoard({ track, tracks, items, subjects, topics = [] }: { track: Track; tracks: readonly Track[]; items: Item[]; subjects: Subject[]; topics?: TopicNode[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -246,11 +250,11 @@ export function ConfusionBoard({ items, subjects, topics = [] }: { items: Item[]
   const photo = useImageText("confusion", (read) => editor.current?.insertText(read, true));
   const add = () => startAdding(async () => {
     try {
-      await createConfusion({ subjectId: subjectId || null, topicId: topicId || null, topic: "", text });
+      await createConfusion({ subjectId: subjectId || null, topicId: topicId || null, topic: "", text, track });
       setText("");
       setEditorKey((key) => key + 1);
       toast.success("Confusion লেখা হলো — ক্লাসে জিজ্ঞেস করো");
-      if (active !== "CONFUSION") router.replace(`${pathname}?status=confusion`, { scroll: false });
+      if (active !== "CONFUSION") router.replace(confusionHref(track), { scroll: false });
       router.refresh();
     } catch (error) {
       toast.error(errorMessage(error, "সেভ করা গেল না।"));
@@ -276,9 +280,11 @@ export function ConfusionBoard({ items, subjects, topics = [] }: { items: Item[]
 
   return <div className="space-y-4">
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Confusion</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Confusion <span className="text-base font-medium text-zinc-500">· {TRACK_INFO[track].short}</span></h1>
       <p className="mt-1 text-sm text-zinc-500">পড়তে গিয়ে যা বুঝলে না লিখে রাখো, ক্লাসে জিজ্ঞেস করে Clear করো।</p>
     </div>
+
+    {tracks.length > 1 ? <TrackPicker value={track} onChange={(next) => router.push(confusionHref(next), { scroll: false })} /> : null}
 
     <section className="space-y-2.5 rounded-2xl border border-zinc-200 bg-white p-4">
       <div className="grid gap-2.5 sm:grid-cols-2">
@@ -327,7 +333,7 @@ export function ConfusionBoard({ items, subjects, topics = [] }: { items: Item[]
       ? <div className="space-y-3">{visible.map((item) => <ConfusionCard key={item.id} item={item} place={placeOf(item)} onEdit={() => setDialog({ item, mode: "edit" })} onClear={() => setDialog({ item, mode: "clear" })} onDelete={() => setDeleting(item)} />)}</div>
       : <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-4 py-12 text-center text-sm text-zinc-500">{active === "CONFUSION" ? "কোনো confusion নেই — উপরে লিখে রাখো।" : "এখনো কিছু Clear হয়নি।"}</div>}
 
-    {dialog ? <ConfusionDialog key={dialog.item.id + dialog.mode} item={dialog.item} mode={dialog.mode} subjects={subjects} topics={topics} onClose={() => setDialog(null)} /> : null}
+    {dialog ? <ConfusionDialog key={dialog.item.id + dialog.mode} item={dialog.item} mode={dialog.mode} subjects={subjects} topics={topics} canMove={tracks.length > 1} onClose={() => setDialog(null)} /> : null}
 
     <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => !open && setDeleting(null)}>
       <AlertDialogContent>

@@ -18,3 +18,27 @@ export const isTrack = (value: unknown): value is Track => value === "JOB" || va
 
 /** When a trial started now ends. */
 export const trialEnd = (from: Date) => new Date(from.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
+
+/** A track as it appears in a page URL (?track=job), and back. */
+export const trackParam = (track: Track) => track.toLowerCase();
+export function trackFromParam(value: unknown): Track | null {
+  const track = typeof value === "string" ? value.toUpperCase() : null;
+  return isTrack(track) ? track : null;
+}
+
+/** The wanted track if the user has it, else their own (job first when they have both). */
+export const pickTrack = (tracks: readonly Track[], wanted: Track | null | undefined): Track =>
+  wanted && tracks.includes(wanted) ? wanted : tracks.includes("JOB") || !tracks.length ? "JOB" : tracks[0];
+
+/** One Confusion page, filtered to a track by its URL. */
+export const confusionHref = (track: Track) => `/confusions?track=${trackParam(track)}`;
+
+/**
+ * Whether a menu link is the open page: its path (or a sub-page of it) and, when the link has a
+ * query, the same values in the URL — so Confusion lights up under one track only.
+ */
+export function isActiveHref(href: string, pathname: string, params: { get: (key: string) => string | null }) {
+  const [path, query] = href.split("?");
+  if (pathname !== path && !pathname.startsWith(`${path}/`)) return false;
+  return [...new URLSearchParams(query)].every(([key, value]) => params.get(key) === value);
+}

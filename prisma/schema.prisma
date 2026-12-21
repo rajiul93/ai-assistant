@@ -818,6 +818,8 @@ model Confusion {
   clarification String?
   status        ConfusionStatus @default(CONFUSION)
   clearedAt     DateTime?
+  /// The study track it was noted under: job and admission doubts are listed apart.
+  track         StudyTrack      @default(JOB)
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 
