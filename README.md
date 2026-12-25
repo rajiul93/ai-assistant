@@ -31,5 +31,6 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy
 
-A push to `main` deploys to Hostinger (https://medhabibd.com) with `pnpm run build:hostinger`, which
-applies the database migrations and then builds with Webpack. `pnpm build` only builds.
+A push to `main` deploys to Hostinger (https://medhabibd.com) with `pnpm run build`. Hostinger sets
+`MIGRATE_ON_BUILD=1`, so its build applies the database migrations first; anywhere else `build` only
+builds.
