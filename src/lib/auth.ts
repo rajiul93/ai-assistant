@@ -148,6 +148,10 @@ export async function upsertUserFromToken(
   // This runs on every token check (each page, at most every 5 minutes per server instance), so
   // a user whose email and photo are unchanged is only read — the upsert used to write each time.
   const existing = await prisma.user.findUnique({ where: { firebaseUid } });
+  // A new Firebase project gives everyone a new uid. Callers accept verified emails only, so the
+  // same email is the same person: move their account to the new uid rather than fail on the
+  // unique email.
+  if (!existing) await prisma.user.updateMany({ where: { email }, data: { firebaseUid } });
   const unchanged = existing && existing.email === email && existing.image === (picture ?? null);
   const user = unchanged ? existing : await prisma.user.upsert({
     where: { firebaseUid },
