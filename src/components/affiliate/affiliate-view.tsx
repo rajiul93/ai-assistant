@@ -78,7 +78,7 @@ export function AffiliateView({ data }: { data: Data }) {
     </div>;
   }
 
-  const shareText = "Prep — চাকরির প্রস্তুতি, এখন আরও সহজ";
+  const shareText = "Medhabi BD — চাকরির প্রস্তুতি, এখন আরও সহজ";
   const targets = shareTargets(data.link, shareText);
 
   async function copy() {
@@ -94,7 +94,7 @@ export function AffiliateView({ data }: { data: Data }) {
 
   async function nativeShare() {
     if (!data.eligible) return;
-    try { await navigator.share({ title: "Prep", text: shareText, url: data.link }); } catch { /* closed */ }
+    try { await navigator.share({ title: "Medhabi BD", text: shareText, url: data.link }); } catch { /* closed */ }
   }
 
   const { money, stats, rules } = data;

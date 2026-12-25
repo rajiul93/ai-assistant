@@ -1,6 +1,6 @@
 import { AdmissionComingSoon } from "@/components/admission/coming-soon";
 
-export const metadata = { title: "মডেল টেস্ট — Prep" };
+export const metadata = { title: "মডেল টেস্ট — Medhabi BD" };
 
 /** The job track's model tests: an empty page for now (owner, 2026-12-17: the plan comes later). */
 export default function Page() {

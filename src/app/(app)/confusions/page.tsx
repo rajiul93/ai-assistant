@@ -7,7 +7,7 @@ import { listConfusions } from "@/server/actions/confusions";
 import { getSubjects, getTopicNodes } from "@/server/queries";
 import { tracksOf } from "@/server/tracks";
 
-export const metadata = { title: "Confusion — Prep" };
+export const metadata = { title: "Confusion — Medhabi BD" };
 
 /** One page for both study tracks; ?track= says whose confusions it lists. */
 export default async function ConfusionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

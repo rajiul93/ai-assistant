@@ -38,10 +38,10 @@ import { SideNav } from "@/components/side-nav";
 const tabHrefs = ["/dashboard", "/tasks", "/notes"];
 const tabs = tabHrefs.map((href) => links.find((link) => link.href === href)!);
 
-/** "Prep" with its cap, as on the home page design. */
+/** "Medhabi BD" with its cap, as on the home page design. */
 function Logo() {
   return <Link href="/dashboard" className="block min-w-0">
-    <span className="flex items-center gap-1 text-[clamp(22px,6.4vw,28px)] font-extrabold leading-none tracking-tight text-slate-950">Prep<GraduationCap className="size-[clamp(18px,5vw,24px)] -translate-y-1.5 text-blue-600" strokeWidth={2.5} /></span>
+    <span className="flex items-center gap-1 whitespace-nowrap text-[clamp(19px,5.6vw,28px)] font-extrabold leading-none tracking-tight text-slate-950">Medhabi BD<GraduationCap className="size-[clamp(18px,5vw,24px)] -translate-y-1.5 text-blue-600" strokeWidth={2.5} /></span>
     <span className="mt-1 block text-[clamp(11.5px,3.3vw,14px)] leading-snug text-slate-500 lg:text-xs">চাকরি ও অ্যাডমিশনের প্রস্তুতি, এখন আরও সহজ</span>
   </Link>;
 }
@@ -146,7 +146,7 @@ export function AppShell({
         <TimerAlarm />
         {/* One timer across the user's devices (see TimerSync). */}
         <TimerSync />
-        {/* Pauses the timer while Prep is out of sight (another tab or app, phone locked). */}
+        {/* Pauses the timer while Medhabi BD is out of sight (another tab or app, phone locked). */}
         <TimerAwayPause />
         <SubjectPickerDialog />
         {/* Once a day: check the job applications' links (job track only). */}

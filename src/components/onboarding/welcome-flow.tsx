@@ -41,7 +41,7 @@ export function WelcomeFlow({ name, overview }: { name: string | null; overview:
     <header className="relative overflow-hidden bg-linear-to-br from-[#3f6ef3] via-[#5a87f8] to-[#8fa6fb] px-5 pb-16 pt-[calc(1.25rem+env(safe-area-inset-top))] text-white">
       <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-white/10 blur-3xl" />
       <div className={cn("relative mx-auto flex items-center justify-between", track ? "max-w-4xl" : "max-w-2xl")}>
-        <span className="flex items-center gap-1 text-2xl font-extrabold tracking-tight">Prep<GraduationCap className="size-5 -translate-y-1.5" strokeWidth={2.5} /></span>
+        <span className="flex items-center gap-1 whitespace-nowrap text-2xl font-extrabold tracking-tight">Medhabi BD<GraduationCap className="size-5 -translate-y-1.5" strokeWidth={2.5} /></span>
         <SignOutButton compact />
       </div>
       <div className={cn("relative mx-auto mt-6", track ? "max-w-4xl" : "max-w-2xl")}>

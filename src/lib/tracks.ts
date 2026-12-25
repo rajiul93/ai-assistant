@@ -1,5 +1,5 @@
 /**
- * Study tracks (owner, 2026-12-16): Prep serves job-exam candidates and university-admission
+ * Study tracks (owner, 2026-12-16): Medhabi BD serves job-exam candidates and university-admission
  * candidates. Each track opens its own menu group; the tools are shared. Pure: usable on both sides.
  */
 export type Track = "JOB" | "ADMISSION";

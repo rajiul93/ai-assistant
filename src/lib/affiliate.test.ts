@@ -30,7 +30,7 @@ describe("affiliate helpers", () => {
   it("builds the link and share targets", () => {
     const link = affiliateLink("https://prep.app/", "ABC123");
     expect(link).toBe("https://prep.app/?ref=ABC123");
-    const targets = shareTargets(link, "Prep");
+    const targets = shareTargets(link, "Medhabi BD");
     expect(targets.map((target) => target.id)).toEqual(["facebook", "messenger", "whatsapp", "telegram", "email", "sms"]);
     expect(targets.every((target) => target.href.includes(encodeURIComponent(link)))).toBe(true);
   });

@@ -4,7 +4,7 @@ import { HeroIllustration } from "@/components/dashboard/hero-illustration";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { isFirebaseClientConfigured } from "@/lib/firebase/config";
 
-export const metadata = { title: "Sign in — Prep" };
+export const metadata = { title: "Sign in — Medhabi BD" };
 
 const highlights = [
   { icon: BookOpenText, text: "BCS, প্রাইমারি, ১১–২০ গ্রেডের প্রশ্ন ব্যাংক" },
@@ -35,8 +35,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div aria-hidden className="pointer-events-none absolute -left-16 -top-20 size-72 rounded-full bg-white/10 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-24 right-0 size-80 rounded-full bg-indigo-400/30 blur-3xl" />
 
-        <Link href="/" aria-label="Prep home" className="relative inline-flex w-fit items-center gap-1 text-[26px] font-extrabold leading-none tracking-tight">
-          Prep<GraduationCap className="size-6 -translate-y-1.5" strokeWidth={2.5} />
+        <Link href="/" aria-label="Medhabi BD home" className="relative inline-flex w-fit items-center gap-1 text-[26px] font-extrabold leading-none tracking-tight">
+          Medhabi BD<GraduationCap className="size-6 -translate-y-1.5" strokeWidth={2.5} />
         </Link>
 
         <div className="relative mt-6 lg:mt-0">
@@ -54,7 +54,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </div>
 
         <div className="relative hidden items-end justify-between lg:flex">
-          <p className="text-sm text-white/75">© {new Date().getFullYear()} Prep</p>
+          <p className="text-sm text-white/75">© {new Date().getFullYear()} Medhabi BD</p>
           <HeroIllustration className="w-56 opacity-95" />
         </div>
       </section>
@@ -78,7 +78,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <li className="flex items-center gap-2.5"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600"><Sparkles className="size-4" /></span> বেশিরভাগ feature free, কোনো card লাগবে না</li>
           </ul>
 
-          <p className="mt-6 text-center text-[13px] text-slate-500"><Link href="/" className="font-semibold text-blue-700 hover:underline">← Prep-এ কী কী আছে দেখুন</Link></p>
+          <p className="mt-6 text-center text-[13px] text-slate-500"><Link href="/" className="font-semibold text-blue-700 hover:underline">← Medhabi BD-এ কী কী আছে দেখুন</Link></p>
         </div>
       </main>
     </div>

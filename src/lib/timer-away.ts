@@ -1,18 +1,18 @@
 /**
- * Pausing the study timer while the student is away from Prep (owner, 2026-10-23): another tab,
+ * Pausing the study timer while the student is away from Medhabi BD (owner, 2026-10-23): another tab,
  * another app, or the phone locked — the same rule on every device — and running again on return,
  * with the time away left out.
  *
  * The timer is shared by all the user's devices, so only the browser that started (or last
- * resumed) the running stretch pauses it: locking a phone where Prep was only glanced at must not
+ * resumed) the running stretch pauses it: locking a phone where Medhabi BD was only glanced at must not
  * stop the timer running on the laptop. Both marks live in this browser's localStorage, shared by
- * its Prep tabs, so moving between two Prep tabs pauses and resumes at once.
+ * its Medhabi BD tabs, so moving between two Medhabi BD tabs pauses and resumes at once.
  */
 
 const OWNER_KEY = "prep:timer-owner";
 const AWAY_KEY = "prep:timer-away";
 
-/** Paused because Prep was left: when, and the total at that moment (to tell it from a later pause). */
+/** Paused because Medhabi BD was left: when, and the total at that moment (to tell it from a later pause). */
 export type Away = { at: number; accumulatedMs: number };
 
 /** Called by the timer's own start/resume: this browser runs the stretch that began at `startedAt`. */

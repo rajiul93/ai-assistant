@@ -94,7 +94,7 @@ export function ProfileForm({ initial, plan, staff }: { initial: Profile; plan: 
           <span className={cn("mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1", planChip.tone)}><ChipIcon className="size-3.5" />{planChip.label}</span>
         </div>
       </div>
-      <p className="relative mt-4 flex items-center gap-1.5 text-xs text-white/80"><CalendarDays className="size-3.5" /> Prep-এ আছ {formatDate(initial.createdAt)} থেকে</p>
+      <p className="relative mt-4 flex items-center gap-1.5 text-xs text-white/80"><CalendarDays className="size-3.5" /> Medhabi BD-এ আছ {formatDate(initial.createdAt)} থেকে</p>
     </section>
 
     <div className="grid gap-4 lg:grid-cols-[20rem_1fr]">

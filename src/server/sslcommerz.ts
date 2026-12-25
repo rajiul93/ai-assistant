@@ -34,7 +34,7 @@ export async function createSession(input: { tranId: string; amount: number; pro
     fail_url: callback("fail"),
     cancel_url: callback("cancel"),
     ipn_url: callback("ipn"),
-    cus_name: input.customer.name.slice(0, 50) || "Prep user",
+    cus_name: input.customer.name.slice(0, 50) || "Medhabi BD user",
     cus_email: input.customer.email,
     cus_phone: input.customer.phone,
     cus_add1: "Bangladesh",

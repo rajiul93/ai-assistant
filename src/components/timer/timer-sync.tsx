@@ -13,7 +13,7 @@ type Local = ReturnType<typeof useTimerStore.getState>;
 /**
  * How often to ask the server (each ask is a request + a few queries, so it costs; owner asked to
  * cut idle traffic, 2026-12-16). Without a socket: every 30 s while a timer runs, every 2 min when
- * none does — and always at once when Prep comes back into view, which is when another device's
+ * none does — and always at once when Medhabi BD comes back into view, which is when another device's
  * change matters (the user just switched devices). With a socket, events arrive at once and this
  * is only a safety net.
  */

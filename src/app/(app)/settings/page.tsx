@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_QUICK_ITEMS } from "@/lib/quick-items";
 
-export const metadata = { title: "সেটিংস — Prep" };
+export const metadata = { title: "সেটিংস — Medhabi BD" };
 
 /** The user's own settings; for now the floating dock's shortcuts. */
 export default async function SettingsPage() {

@@ -5,7 +5,7 @@ import { getBillingOverview } from "@/server/actions/billing";
 import { isAdminUser } from "@/server/roles";
 import { trackRows } from "@/server/tracks";
 
-export const metadata = { title: "শুরু করো — Prep" };
+export const metadata = { title: "শুরু করো — Medhabi BD" };
 
 /**
  * The first screen after the first sign-in (owner, 2026-12-16): pick admission or job, then that
