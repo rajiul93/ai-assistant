@@ -17,7 +17,7 @@ Next app ──(POST /emit, Bearer REALTIME_SECRET)────────► r
 | `REALTIME_SECRET` | Next app **and** this server | the same long random string (≥ 16 chars), e.g. `openssl rand -base64 32` |
 | `REALTIME_URL` | Next app (server side) | how the Next server reaches this server, e.g. `http://localhost:4000` or `https://rt.example.com` |
 | `NEXT_PUBLIC_REALTIME_URL` | Next app (browser) | how browsers reach it — usually the same public URL |
-| `REALTIME_ALLOWED_ORIGINS` | this server | comma-separated app origins, e.g. `http://localhost:3000,https://your-app.vercel.app` |
+| `REALTIME_ALLOWED_ORIGINS` | this server | comma-separated app origins, e.g. `http://localhost:3000,https://medhabibd.com` |
 | `PORT` | this server | default `4000` |
 
 Leave `REALTIME_SECRET` / `NEXT_PUBLIC_REALTIME_URL` unset in the Next app to run without sockets
@@ -67,7 +67,7 @@ Check: `curl http://localhost:4000/health` → `{"ok":true,"connections":N}`.
      proxy_set_header Host $host;
    }
    ```
-5. In Vercel, set `REALTIME_SECRET`, `REALTIME_URL` and `NEXT_PUBLIC_REALTIME_URL` (the public
+5. In Hostinger (Environment variables), set `REALTIME_SECRET`, `REALTIME_URL` and `NEXT_PUBLIC_REALTIME_URL` (the public
    https URL), then redeploy (the `NEXT_PUBLIC_` value is built into the browser bundle).
 
 One instance is enough for this app. Several instances would need the socket.io Redis adapter so
