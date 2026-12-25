@@ -8,7 +8,7 @@ import { hasPremium } from "@/server/premium";
 
 export const maxDuration = 60;
 
-// A shrunk page photo (the page aims at ~1.8MB); base64 stays under Vercel's ~4.5MB body.
+// A shrunk page photo (the page aims at ~1.8MB); the cap keeps one request small.
 const requestSchema = z.object({ data: z.string().min(1).max(3_200_000), batch: z.string().min(1).max(40) });
 
 const responseSchema = { type: "OBJECT", properties: { text: { type: "STRING" } }, required: ["text"] };

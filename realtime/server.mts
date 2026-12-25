@@ -9,7 +9,7 @@
  *   pnpm realtime            (reads .env; PORT defaults to 4000)
  *
  * Env: REALTIME_SECRET (same as the Next app), PORT, REALTIME_ALLOWED_ORIGINS (comma-separated,
- * e.g. "http://localhost:3000,https://your-app.vercel.app").
+ * e.g. "http://localhost:3000,https://medhabibd.com").
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
