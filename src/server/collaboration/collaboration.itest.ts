@@ -337,4 +337,11 @@ describe("profile", () => {
     const after = await realAuth.upsertUserFromToken(row.firebaseUid, carol.email, "Carol New");
     expect(after.name).toBe("Carol New");
   });
+
+  it("keeps the account when the same email signs in with a new Firebase uid", async () => {
+    const before = await prisma.user.findUniqueOrThrow({ where: { id: carol.id }, select: { firebaseUid: true } });
+    const after = await realAuth.upsertUserFromToken(`${before.firebaseUid}-new-project`, carol.email, "Carol New");
+    expect(after.id).toBe(carol.id);
+    expect(after.firebaseUid).toBe(`${before.firebaseUid}-new-project`);
+  });
 });
