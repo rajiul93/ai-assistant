@@ -7,8 +7,7 @@
   },
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "prisma generate && next build --webpack",
-    "build:hostinger": "prisma generate && PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1 prisma migrate deploy && next build --webpack",
+    "build": "prisma generate && node --env-file-if-exists=.env prisma/migrate-on-build.mjs && next build --webpack",
     "db:migrate": "prisma migrate dev",
     "db:seed-vocabulary": "node --experimental-strip-types prisma/seed-vocabulary.ts",
     "start": "next start",
