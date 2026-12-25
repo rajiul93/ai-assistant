@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getPlanStatus } from "@/server/billing";
 import { isAdminUser } from "@/server/roles";
 
-export const metadata = { title: "Profile — Prep" };
+export const metadata = { title: "Profile — Medhabi BD" };
 
 export default async function ProfilePage() {
   const me = await requireUser();

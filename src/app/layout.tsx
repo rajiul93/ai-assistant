@@ -30,11 +30,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Prep — Job Preparation",
+  title: "Medhabi BD — Job Preparation",
   description: "Personal job preparation and study management.",
-  applicationName: "Prep",
+  applicationName: "Medhabi BD",
   // Installed on a phone's home screen, it opens full screen like an app.
-  appleWebApp: { capable: true, title: "Prep", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Medhabi BD", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

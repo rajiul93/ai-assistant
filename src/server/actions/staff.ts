@@ -38,7 +38,7 @@ export async function addStaff(input: unknown) {
   const { email, role } = z.object({ email: z.string().trim().toLowerCase().email("ঠিক email দিন").max(200), role: staffRole }).parse(input);
   const me = await requireSuperAdmin();
   const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: { id: true } });
-  if (!user) throw userError("এই email-এ কোনো account নেই — আগে তাকে একবার Prep-এ sign in করতে হবে।");
+  if (!user) throw userError("এই email-এ কোনো account নেই — আগে তাকে একবার Medhabi BD-এ sign in করতে হবে।");
   const target = await editableTarget(user.id, me.id);
   await prisma.user.update({ where: { id: target.id }, data: { role } });
   revalidatePath("/", "layout");

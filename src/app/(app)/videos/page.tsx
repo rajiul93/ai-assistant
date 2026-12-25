@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { listVideos } from "@/server/actions/videos";
 import { getSubjects } from "@/server/queries";
 
-export const metadata = { title: "ভিডিও লাইব্রেরি — Prep" };
+export const metadata = { title: "ভিডিও লাইব্রেরি — Medhabi BD" };
 
 export default async function VideosPage() {
   const user = await requireUser();

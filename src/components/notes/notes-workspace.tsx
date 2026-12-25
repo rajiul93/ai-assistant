@@ -135,7 +135,7 @@ function NoteEditor({ noteId, subjects, topics, premium, onSaved, onDeleted, onB
     else onSaved();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- flush only on unmount / note switch
   }, [noteId]);
-  // Prep hidden (another tab or app, phone locked, tab closing): save at once rather than wait.
+  // Medhabi BD hidden (another tab or app, phone locked, tab closing): save at once rather than wait.
   useEffect(() => {
     const flush = () => { if (document.visibilityState === "hidden" && timer.current) void save(); };
     document.addEventListener("visibilitychange", flush);

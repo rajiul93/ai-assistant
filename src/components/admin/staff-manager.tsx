@@ -78,10 +78,10 @@ export function StaffManager({ rows }: { rows: Row[] }) {
 
     <section className="space-y-2.5 rounded-2xl border border-zinc-200 bg-white p-3.5">
       <h2 className="flex items-center gap-1.5 text-sm font-semibold"><UserPlus className="size-4 text-blue-600" /> নতুন staff যোগ করুন</h2>
-      <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" inputMode="email" autoComplete="off" placeholder="তার Prep account-এর email" aria-label="Staff email" className="h-11 w-full rounded-xl border border-zinc-200 px-3 text-sm outline-none focus:border-zinc-400" />
+      <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" inputMode="email" autoComplete="off" placeholder="তার Medhabi BD account-এর email" aria-label="Staff email" className="h-11 w-full rounded-xl border border-zinc-200 px-3 text-sm outline-none focus:border-zinc-400" />
       <RolePicker value={picked} onChange={setPicked} />
       <button type="button" onClick={add} disabled={pending} className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-950 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-50">{pending ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />} Staff বানাও</button>
-      <p className="text-[11px] text-zinc-500">তাকে আগে একবার Prep-এ sign in করতে হবে।</p>
+      <p className="text-[11px] text-zinc-500">তাকে আগে একবার Medhabi BD-এ sign in করতে হবে।</p>
     </section>
 
     <ul className="space-y-2">

@@ -3,7 +3,7 @@ import { ArrowRight, BookOpenText, History, type LucideIcon } from "lucide-react
 import { requireUser } from "@/lib/auth";
 import { bankHome } from "@/server/actions/question-bank";
 
-export const metadata = { title: "প্রশ্ন ব্যাংক — Prep" };
+export const metadata = { title: "প্রশ্ন ব্যাংক — Medhabi BD" };
 
 function HalfCard({ href, icon: Icon, title, text, detail, tone }: { href: string; icon: LucideIcon; title: string; text: string; detail: string; tone: string }) {
   return <Link href={href} className={`group relative flex min-h-48 flex-col justify-between overflow-hidden rounded-3xl p-5 ring-1 transition hover:shadow-md ${tone}`}>

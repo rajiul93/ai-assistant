@@ -158,15 +158,15 @@ function Showcase({ icon, tone, title, body, visual, plan }: { icon: ReactNode; 
 
 /* ---------- Page ---------- */
 
-/** The public page: what Prep is, every feature it has today, what's free and what a plan adds. */
+/** The public page: what Medhabi BD is, every feature it has today, what's free and what a plan adds. */
 export function LandingPage({ pricing }: { pricing: LandingPricing | null }) {
   const cheapest = pricing?.from ?? null;
 
   return <div className="min-h-full bg-[#f3f3ef] text-slate-900">
     <header className="sticky top-0 z-30 bg-[#f3f3ef]/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link href="/" aria-label="Prep home" className="min-w-0">
-          <span className="flex items-center gap-1 text-[24px] font-extrabold leading-none tracking-tight text-slate-950">Prep<GraduationCap className="size-5 -translate-y-1.5 text-blue-600" strokeWidth={2.5} /></span>
+        <Link href="/" aria-label="Medhabi BD home" className="min-w-0">
+          <span className="flex items-center gap-1 whitespace-nowrap text-[24px] font-extrabold leading-none tracking-tight text-slate-950">Medhabi BD<GraduationCap className="size-5 -translate-y-1.5 text-blue-600" strokeWidth={2.5} /></span>
           <span className="mt-0.5 block text-[11.5px] text-slate-500">চাকরির প্রস্তুতি, এখন আরও সহজ</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
@@ -287,7 +287,7 @@ export function LandingPage({ pricing }: { pricing: LandingPricing | null }) {
 
     <footer className="border-t border-slate-200/70">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:px-6">
-        <span className="flex items-center gap-1.5"><GraduationCap className="size-4 text-blue-600" /> Prep — চাকরির প্রস্তুতি, এখন আরও সহজ</span>
+        <span className="flex items-center gap-1.5"><GraduationCap className="size-4 text-blue-600" /> Medhabi BD — চাকরির প্রস্তুতি, এখন আরও সহজ</span>
         <span>© {new Date().getFullYear()}</span>
       </div>
     </footer>

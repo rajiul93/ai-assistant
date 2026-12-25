@@ -7,7 +7,7 @@ import { loadPlans, loadSettings } from "@/server/pricing";
 import { gatewayConfigured } from "@/server/sslcommerz";
 
 export const metadata: Metadata = {
-  title: "Prep — চাকরি ও অ্যাডমিশনের প্রস্তুতি, AI দিয়ে",
+  title: "Medhabi BD — চাকরি ও অ্যাডমিশনের প্রস্তুতি, AI দিয়ে",
   description: "ভার্সিটি অ্যাডমিশন আর BCS, প্রাইমারি ও ১১–২০ গ্রেডের প্রস্তুতি এক অ্যাপে: প্রশ্ন ব্যাংক, MCQ ও শর্ট প্রশ্নের পরীক্ষা, task ও study timer, নোট, ভিডিও ক্লাস, বন্ধুদের সাথে গ্রুপ। প্রথম ৭ দিন ফ্রি।",
 };
 

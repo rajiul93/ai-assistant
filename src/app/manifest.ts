@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** Lets phones install the app to the home screen and open it full screen, like a native app. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Prep — Job Preparation",
-    short_name: "Prep",
+    name: "Medhabi BD — Job Preparation",
+    short_name: "Medhabi BD",
     description: "Personal job preparation and study management.",
     start_url: "/dashboard",
     scope: "/",

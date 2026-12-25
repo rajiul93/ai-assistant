@@ -5,7 +5,7 @@ import { getVocabState, listAffixes, listNouns, listVerbs } from "@/server/actio
 import { hasPremium } from "@/server/premium";
 import { can } from "@/server/roles";
 
-export const metadata = { title: "Vocabulary — Prep" };
+export const metadata = { title: "Vocabulary — Medhabi BD" };
 
 export default async function VocabularyPage() {
   const user = await requireUser();

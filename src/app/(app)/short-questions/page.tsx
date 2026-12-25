@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { listShortQuestionSets } from "@/server/actions/short-questions";
 import { getSubjects, getTopicNodes } from "@/server/queries";
 
-export const metadata = { title: "Short Question — Prep" };
+export const metadata = { title: "Short Question — Medhabi BD" };
 
 export default async function ShortQuestionsPage() {
   const user = await requireUser();
